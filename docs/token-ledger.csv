@@ -1,2 +1,6 @@
 date,tool,model,task,input_tokens,output_tokens,unit_price,cny,note
-2026-12-03,WorkBuddy,Claude,方案设计与答疑文档,0,0,订阅制,0,订阅内不计按量费用；估算见大作业方案.md第5节
+2026-12-03,WorkBuddy,Claude,方案设计与三问答疑,0,0,订阅制,0,订阅内不计按量；估算见大作业方案.md第5节
+2026-12-03,WorkBuddy,Claude,关卡数据+引擎+埋点+视图+Activity,0,0,订阅制,0,Java 核心代码约600行
+2026-12-03,WorkBuddy,Claude,PPT骨架生成脚本,0,0,订阅制,0,9页答辩PPT
+2026-12-03,ImageGen,图像模型,启动页插画1张,0,0,按张,0,docs/art/；订阅/平台内
+说明,,,,,,,,"本账本只记本项目；按量计费时用真实单价与token数替换。估算区间¥5-20见大作业方案.md第5节"
