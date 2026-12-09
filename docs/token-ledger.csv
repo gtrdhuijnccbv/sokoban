@@ -17,4 +17,5 @@ date,tool,model,task,source,request_id,input_tokens,output_tokens,unit_price,cny
 2026-12-09,WorkBuddy,Claude,云端CI配置+关卡校验脚本重写,workbuddy,-,0,0,订阅制,0,.github与.workflow两份流水线；_verify_levels改读Levels.java
 2026-12-09,WorkBuddy,Claude,令牌补推+三条自测通道梳理,workbuddy,-,0,0,订阅制,0,Gitee推至08d490f；GitHub缺workflow权限停在546fffa；补Android Studio自测章节
 2026-12-09,WorkBuddy,Claude,GitHub Actions首次跑通(12步全绿/100秒),workbuddy,-,0,0,订阅制,0,run48338341579；补workflow权限后推送成功；产物4.98MB
+2026-12-10,WorkBuddy,Claude,答辩PPT完整版16页(逐页导出目检),workbuddy,-,0,0,订阅制,0,归仓_答辩PPT_XXX1.0.pptx；git图谱重渲染20提交；SPEC补答辩版页码映射
 说明,,,,,,,,,,"本账本只记本项目。source=workbuddy 走订阅（组合A）；source=project_api 走专属key（组合B），金额留空以平台账单为准。request_id 用于去重。订阅制下金额记0表示边际成本为0，非零花销；工作量用note描述，按量计费时以平台账单替换。估算区间¥5-20见大作业方案.md第5节"

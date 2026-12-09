@@ -379,8 +379,10 @@ Java + 自定义 View + 字符串 ID + 本地 CSV 埋点 + 双轨记账 + Gitee/
 | 版本管理 | P9 | 4 tag + commit 规范 | `docs/git-history.md` |
 | 未来展望 | P10 | 扩展路线图 | `docs/extensibility.md` |
 
+> **答辩版**：`归仓_答辩PPT_XXX1.0.pptx`（16 页，数据均为实测）。上表 10 页为骨架版，答辩版在其基础上拆出工程实现与 CI 两页，映射为：选品 P3、关卡 P4–P5、美术 P6、体验与埋点 P7–P9、工程与验证 P10–P12、AI 用量 P13、不足 P14、展望 P15、结束 P16。生成脚本 `_gen_ppt_v1.py`，修改后重跑即可复现。
+
 ### 10.3 交付物
-`归仓_v1.0.apk`（377 项校验）、`归仓_答辩PPT骨架.pptx`（10 页）、`Sokoban/` 工程（4 tag、clean）、四份文档（方案/答疑/spec/plan）。
+`归仓_v1.0.apk`（377 项校验）、`归仓_答辩PPT骨架.pptx`（10 页）、`归仓_答辩PPT_XXX1.0.pptx`（答辩版 16 页）、`Sokoban/` 工程（4 tag、clean）、四份文档（方案/答疑/spec/plan）。
 
 ---
 
