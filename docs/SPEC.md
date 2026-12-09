@@ -438,7 +438,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 | # | 决策点 | 选项与影响 | 决策时限 |
 |---|---|---|---|
-| D1 | 远程平台 | Gitee 主 + GitHub 镜像（推荐）；或只用一个 | 待推送（本地已具备条件） |
+| D1 | 远程平台 | **已决策（2026-12-09）**：Gitee 主库 `gitee.com/yuxinxue/sokoban` + GitHub 镜像 `github.com/gtrdhuijnccbv/sokoban`，均含 4 个 tag | 已推送 |
 | D2 | 真实埋点数据 | **已决策（2026-12-09）**：实机跑一轮，`data/events.csv` 12 行真实数据；T13 采用路线B（看板 0%→33%），不改关卡基线 | 已完成 |
 | D3 | 专属 API Key 平台 | DMXAPI（推荐，可按 token_name 筛选）；硅基流动；OpenRouter | 按量调用前 |
 | D4 | 是否接 Langfuse | 不接（已定案）；接则加 SDK 与看板 | 本次不接 |
