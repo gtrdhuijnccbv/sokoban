@@ -13,4 +13,5 @@ date,tool,model,task,source,request_id,input_tokens,output_tokens,unit_price,cny
 2026-12-09,WorkBuddy,Claude,PPT定稿+git图谱证据生成,workbuddy,-,0,0,订阅制,0,P7看板截图/P9 git图谱/占位清零
 2026-12-09,WorkBuddy,Claude,推送指引与推送前自检,workbuddy,-,0,0,订阅制,0,docs/推送到Gitee与GitHub.md
 2026-12-09,WorkBuddy,Claude,双远程推送+凭据故障排查,workbuddy,-,0,0,订阅制,0,main与4tag推至GitHub和Gitee各47文件；定位GCM静默失败
+2026-12-09,WorkBuddy,Claude,自测与反馈指南,workbuddy,-,0,0,订阅制,0,docs/使用与反馈指南.md；含操作口径与P0-P2模板
 说明,,,,,,,,,,"本账本只记本项目。source=workbuddy 走订阅（组合A）；source=project_api 走专属key（组合B），金额留空以平台账单为准。request_id 用于去重。订阅制下金额记0表示边际成本为0，非零花销；工作量用note描述，按量计费时以平台账单替换。估算区间¥5-20见大作业方案.md第5节"
