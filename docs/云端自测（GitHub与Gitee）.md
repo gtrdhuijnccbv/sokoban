@@ -2,20 +2,18 @@
 
 > 一句话：**云端只替你把 APK 编译出来，真正的"玩起来对不对"还得在设备上跑**；最省事、最快的是 Android Studio 本地 Run（第 7 节）。
 
-## 当前真实状态（2026-12-09 23:2x 实测，别照旧版说明操作）
+## 当前真实状态（2026-12-09 23:47 实测）
 
-| 通道 | 状态 | 卡在哪 |
+| 通道 | 状态 | 说明 |
 |---|---|---|
-| Gitee 仓库 | ✅ `main` = `6414d31`，`.workflow/android-ci.yml` 已在远程 | 只差在网页「服务 → Gitee Go」开通 |
-| GitHub 仓库 | ⚠️ `main` = `546fffa`（比本地少 1 个提交） | 令牌只有 `repo` 权限，GitHub 拒绝代建 `.github/workflows/`，报 `refusing to allow a Personal Access Token to create or update workflow ... without workflow scope` |
-| 本地构建 | ✅ 两种 JDK 都通过（`jbr-17.0.14` 与 Studio 自带 JDK 25，50 秒） | 无 |
+| **GitHub Actions** | ✅ **已跑通**：`main` = `4abd555`，4 个 tag，51 个文件；首次运行 [run 48338341579](https://github.com/gtrdhuijnccbv/sokoban/actions/runs/48338341579) **12 个步骤全绿，约 100 秒**，产物 `sokoban-debug-apk` 4.98 MB | 令牌需同时有 `repo` + `workflow` 权限，缺 `workflow` 会被拒 |
+| Gitee 仓库 | ✅ `main` = `4abd555`，`.workflow/android-ci.yml` 已在远程 | 还差在网页「服务 → Gitee Go」开通才会跑 |
+| 本地构建 | ✅ 三种方式都通过（`jbr-17.0.14`、Studio 自带 JDK 25、CI 的 temurin 17），50~100 秒 | 无 |
 
-**GitHub 这个卡点的两种解法**（选一个）：
-
-1. 重新生成 PAT：`https://github.com/settings/tokens` → 新建 classic token → 权限**同时勾 `repo` 和 `workflow`**。之后一句 `git push github main` 就能过。
-2. 不想换令牌：在 GitHub 网页进仓库 → `Add file` → `Create new file` → 路径填 `.github/workflows/android-ci.yml` → 把仓库里这个文件的内容整段粘进去 → 提交。网页操作走的是登录态，不受令牌 scope 限制。**但这样远程和本地就成了两份，以后每次改流水线要手工同步，所以只当应急。**
-
-> 注意：本地领先 GitHub 的那 1 个提交里就包含流水线文件，所以**在令牌补齐 workflow 权限之前，任何 `git push github main` 都会被拒**，本地历史绕不过去。
+**踩过的坑，记下来免得重犯**：GitHub 令牌只有 `repo` 时会报
+`refusing to allow a Personal Access Token to create or update workflow ... without workflow scope`。
+只要提交里含 `.github/workflows/` 下的文件，就必须额外勾 `workflow` 权限；补上后一句 `git push github main` 即通。
+不想换令牌的应急办法：在网页 `Add file → Create new file` 手建该文件（走登录态，不受 scope 限制），但远程与本地会变成两份，需手工同步。
 
 ---
 
@@ -47,6 +45,19 @@
 **看结果**：仓库页 → `Actions` 标签 → 点最新那次 `Android CI` → 左侧 `build` → 日志里能看到每一关的 `solved` 和 `optimal` 步数。
 
 **拿 APK**：同一次运行的页面底部 `Artifacts` → 下载 `sokoban-debug-apk.zip` → 解压得到 `app-debug.apk` → 发手机安装。
+
+### 1.1 首次运行实测（2026-12-09 23:35 触发，run 48338341579）
+
+| 步骤 | 结果 |
+|---|---|
+| Set up job / 检出代码 / 安装 JDK 17 / Gradle 缓存 | 全部 success |
+| 赋予 gradlew 可执行权限 | success（没有这步会直接 `Permission denied`） |
+| 编译 Debug APK | success |
+| 关卡可解性校验（12 关 BFS） | success |
+| 上传 APK 产物 | success，`sokoban-debug-apk` = **4,975,643 字节** |
+| 总耗时 | **约 100 秒**（比预估的 3~5 分钟快，因为 Gradle 缓存生效） |
+
+结论：**从现在起每次 push 都会自动验一遍"能编译 + 12 关可解 + 最优步数没漂"**，答辩时这条可直接当"持续集成"的证据讲。
 
 ## 2 装上之后怎么自测
 
