@@ -3,4 +3,9 @@ date,tool,model,task,source,request_id,input_tokens,output_tokens,unit_price,cny
 2026-12-03,WorkBuddy,Claude,关卡数据+引擎+埋点+视图+Activity,workbuddy,-,0,0,订阅制,0,Java 核心代码约600行
 2026-12-03,WorkBuddy,Claude,PPT骨架生成脚本,workbuddy,-,0,0,订阅制,0,9页答辩PPT
 2026-12-03,ImageGen,图像模型,启动页插画1张,workbuddy,-,0,0,按张,0,docs/art/；订阅/平台内
-说明,,,,,,,,,,"本账本只记本项目。source=workbuddy 走订阅（组合A）；source=project_api 走专属key（组合B），金额留空以平台账单为准。request_id 用于去重。估算区间¥5-20见大作业方案.md第5节"
+2026-12-09,WorkBuddy,Claude,SPEC.md与PLAN.md撰写+按参考结构重写,workbuddy,-,0,0,订阅制,0,约804行规格文档
+2026-12-09,WorkBuddy,Claude,前期准备清单+六阶段路线图,workbuddy,-,0,0,订阅制,0,环境核验与命令清单
+2026-12-09,WorkBuddy,Claude,模拟器启动+冒烟测试+看板bug修复,workbuddy,-,0,0,订阅制,0,EventLogger加rebuildFromCsv
+2026-12-09,WorkBuddy,Claude,冒烟测试报告+三张截图取证,workbuddy,-,0,0,订阅制,0,docs/evidence/
+2026-12-09,WorkBuddy,Claude,本轮状态核对与账本补记,workbuddy,-,0,0,订阅制,0,收尾答疑
+说明,,,,,,,,,,"本账本只记本项目。source=workbuddy 走订阅（组合A）；source=project_api 走专属key（组合B），金额留空以平台账单为准。request_id 用于去重。订阅制下金额记0表示边际成本为0，非零花销；工作量用note描述，按量计费时以平台账单替换。估算区间¥5-20见大作业方案.md第5节"
