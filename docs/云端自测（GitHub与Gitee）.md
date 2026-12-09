@@ -1,16 +1,21 @@
-# 用 GitHub / Gitee 跑自测（云端构建，不用本地环境）
+# 跑自测的三条路：GitHub / Gitee / Android Studio
 
-> 一句话：**平台替你把 APK 编译出来，你下载装上手机就能自测**；真正让云端跑模拟器点屏幕也行，但很慢，只在要留证据时用。
-> 配置已写好放在仓库里：`.github/workflows/android-ci.yml`（GitHub）、`.workflow/android-ci.yml`（Gitee Go）。**推送到远程后才生效。**
+> 一句话：**云端只替你把 APK 编译出来，真正的"玩起来对不对"还得在设备上跑**；最省事、最快的是 Android Studio 本地 Run（第 7 节）。
 
-**先推一次**（本地现在领先远程）：
+## 当前真实状态（2026-12-09 23:2x 实测，别照旧版说明操作）
 
-```bash
-cd "D:/work Buddy/301/Android/Android-test/Sokoban"
-git push gitee main && git push github main
-```
+| 通道 | 状态 | 卡在哪 |
+|---|---|---|
+| Gitee 仓库 | ✅ `main` = `6414d31`，`.workflow/android-ci.yml` 已在远程 | 只差在网页「服务 → Gitee Go」开通 |
+| GitHub 仓库 | ⚠️ `main` = `546fffa`（比本地少 1 个提交） | 令牌只有 `repo` 权限，GitHub 拒绝代建 `.github/workflows/`，报 `refusing to allow a Personal Access Token to create or update workflow ... without workflow scope` |
+| 本地构建 | ✅ 两种 JDK 都通过（`jbr-17.0.14` 与 Studio 自带 JDK 25，50 秒） | 无 |
 
-推完 30 秒内去 GitHub 仓库的 `Actions` 页就能看到任务在跑。
+**GitHub 这个卡点的两种解法**（选一个）：
+
+1. 重新生成 PAT：`https://github.com/settings/tokens` → 新建 classic token → 权限**同时勾 `repo` 和 `workflow`**。之后一句 `git push github main` 就能过。
+2. 不想换令牌：在 GitHub 网页进仓库 → `Add file` → `Create new file` → 路径填 `.github/workflows/android-ci.yml` → 把仓库里这个文件的内容整段粘进去 → 提交。网页操作走的是登录态，不受令牌 scope 限制。**但这样远程和本地就成了两份，以后每次改流水线要手工同步，所以只当应急。**
+
+> 注意：本地领先 GitHub 的那 1 个提交里就包含流水线文件，所以**在令牌补齐 workflow 权限之前，任何 `git push github main` 都会被拒**，本地历史绕不过去。
 
 ---
 
@@ -22,7 +27,7 @@ git push gitee main && git push github main
 | Gitee Go | 同上（Gitee 自己的流水线） | 3~6 分钟 | 需在仓库开通，免费额度较小 |
 | 云端真模拟器 | 自动装 App、点按、截图 | **10~15 分钟/次**，且容易抖 | 只有 GitHub 好使 |
 
-结论：**日常自测走 GitHub Actions**，拿到 APK 装手机上玩；Gitee 那条当备份。
+结论：**边改边测用 Android Studio 本地 Run（第 7 节）**，一分钟一轮；**要留"每版都编译通过"的证据走 GitHub Actions**；Gitee 那条当镜像备份。
 
 ## 1 GitHub Actions：推一次就自动跑
 
@@ -112,3 +117,47 @@ GitHub 可以，Gitee 基本没有现成方案。把下面这段加进 `.github/
 | `Failed to find target android-34` | 镜像缺 SDK | 换 `ubuntu-latest`，或在 workflow 里 `sdkmanager "platforms;android-34"` |
 | `BUILD FAILED ... lint` | lint 报错 | 本次配置没跑 lint，只有 `assembleDebug` |
 | Gitee Go 直接 build 失败 | JDK 17 不支持 | 见第 3 节，改用 GitHub |
+| `refusing to allow a Personal Access Token to create or update workflow` | 令牌缺 `workflow` 权限 | 见开头「当前真实状态」两种解法 |
+
+## 7 用 Android Studio 自测（本机已装好，最推荐）
+
+先说结论：**这条路不用等任何云端，改一行代码 20 秒就能看到效果**，适合"边玩边挑刺"的阶段。云端 CI 更适合最后留一份"每版都编译通过"的证据。
+
+### 7.1 打开工程
+
+- 程序位置：`D:\App\application\Android studio\setup\bin\studio64.exe`（版本 AI-261，自带 JBR 25）
+- `File → Open` → 选 **`D:\work Buddy\301\Android\Android-test\Sokoban`**（**不要选上一层 `Android-test`**，那层没有 `settings.gradle`）
+- 弹 Trust 询问点 `Trust Project`，等右下角 Gradle Sync 转完
+- SDK 路径已在 `local.properties` 里写好（`C:/Users/33982/AppData/Local/Android/Sdk`），不用手配
+
+**关于 JDK**：Studio 自带的是 JDK 25，我实测用它跑 `assembleDebug` 也能成功（`BUILD SUCCESSFUL in 50s`），所以**默认别动**。只有当 Sync 报 JDK 不兼容时，才去 `Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK` 选 `C:\Users\33982\.jdks\jbr-17.0.14`。
+
+### 7.2 跑起来
+
+1. 顶部设备下拉里选 **`Pixel_7`**（我这轮已把模拟器启动起来，`emulator-5554`）；没有就点 `Device Manager → ▶` 启动
+2. 确认运行配置是 `app`，点绿色 ▶（或 `Shift+F10`）
+3. 首次会装 APK 并自动拉起启动页
+
+命令行等价（不想开 Studio 时）：
+
+```bash
+cd "D:/work Buddy/301/Android/Android-test/Sokoban"
+export JAVA_HOME=/c/Users/33982/.jdks/jbr-17.0.14
+./gradlew installDebug          # 只安装
+adb shell am start -n com.hznu.sokoban/.SplashActivity   # 启动
+```
+
+### 7.3 三个面板能直接帮你挑毛病
+
+| 面板 | 打开方式 | 用途 |
+|---|---|---|
+| **Logcat** | 底部 `Logcat`，过滤框输 `package:com.hznu.sokoban` | 看有无异常栈、`EventLogger` 写入是否报错 |
+| **App Inspection → File Explorer** | `View → Tool Windows → App Inspection` | 直接翻 `/sdcard/Android/data/com.hznu.sokoban/files/events.csv`，边玩边看是否真的追加了行 |
+| **Layout Inspector** | 同上，选 `Layout Inspector` | 抓实时层级，查棋盘有没有被系统栏遮住、文字有没有被裁 |
+
+### 7.4 想要"自动跑"的自测，目前还差一层
+
+仓库里现在**没有任何单元测试**（`app/src/test`、`app/src/androidTest` 都不存在），所以 `./gradlew test` 是空跑，不会验证任何东西；真正的把关是 `_verify_levels.py`（12 关 BFS + 最优步数比对），CI 里跑的就是它。
+
+如果要补 JUnit 单测（比如验证推箱规则、撤销栈、星级判定），需要给 `app/build.gradle` 加 `testImplementation` 并在 `app/src/test/java/...` 下写测试类——**答辩前不是必需**，但可以作为"工程规范"的加分项。要加我再来做，会连带改构建文件，属于要复测的改动。
+
