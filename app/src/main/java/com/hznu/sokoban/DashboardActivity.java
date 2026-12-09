@@ -18,6 +18,7 @@ public class DashboardActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EventLogger logger = new EventLogger(this);
+        logger.rebuildFromCsv(); // 从 CSV 重建统计，保证看板与日志一致
 
         ScrollView sv = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);

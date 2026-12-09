@@ -89,6 +89,39 @@ public class EventLogger {
         return csvFile;
     }
 
+    /**
+     * 从 CSV 重建内存统计。
+     * 看板是独立 Activity，new EventLogger() 得到的是空内存；CSV 是唯一事实来源，
+     * 重建后看板数字与日志一致（修复 R5：看板数字与 CSV 不一致）。
+     */
+    public void rebuildFromCsv() {
+        startsByLevel.clear();
+        completesByLevel.clear();
+        undosByLevel.clear();
+        exitsByLevel.clear();
+        sessionCount = 0;
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(csvFile))) {
+            String line;
+            boolean header = true;
+            while ((line = br.readLine()) != null) {
+                if (header) { header = false; continue; }
+                String[] p = line.split(",", 4);
+                if (p.length < 2) continue;
+                String event = p[1];
+                String levelId = p.length > 2 ? p[2] : "-";
+                switch (event) {
+                    case "level_start": inc(startsByLevel, levelId); break;
+                    case "level_complete": inc(completesByLevel, levelId); break;
+                    case "undo": inc(undosByLevel, levelId); break;
+                    case "level_exit": inc(exitsByLevel, levelId); break;
+                    case "session": sessionCount++; break;
+                    default: break;
+                }
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
     /** 关卡通过率（%） */
     public Map<String, Integer> passRate() {
         Map<String, Integer> out = new LinkedHashMap<>();

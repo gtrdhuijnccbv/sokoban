@@ -1,1 +1,12 @@
 timestamp,event,level_id,params
+2026-12-09 08:21:46,session,-,app_open
+2026-12-09 08:21:46,level_start,L10,attempt=1,start=1796804506706
+2026-12-09 08:23:59,player_move,L10,step=1
+2026-12-09 08:24:00,player_move,L10,step=2
+2026-12-09 08:24:02,player_move,L10,step=3
+2026-12-09 08:24:02,level_complete,L10,steps=3,pushes=2,undos=0,time=135902
+2026-12-09 08:24:59,level_start,L20,attempt=1,start=1796804699304
+2026-12-09 08:27:08,session,-,app_open
+2026-12-09 08:27:08,level_start,L10,attempt=1,start=1796804828018
+2026-12-09 08:27:15,session,-,app_open
+2026-12-09 08:27:15,level_start,L10,attempt=1,start=1796804835519
