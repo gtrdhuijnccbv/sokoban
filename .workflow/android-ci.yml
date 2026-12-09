@@ -1,0 +1,27 @@
+version: '1.0'
+name: android-ci
+displayName: Android 构建
+
+triggers:
+  push:
+    branches:
+      include:
+        - main
+
+stages:
+  - stage:
+      name: compile
+      displayName: 编译
+      steps:
+        - step: build@gradle
+          name: build_gradle
+          displayName: Gradle 构建
+          jdkVersion: 17
+          gradleVersion: 8.4
+          commands:
+            - chmod +x ./gradlew
+            - ./gradlew assembleDebug --no-daemon
+          artifacts:
+            - name: BUILD_ARTIFACT
+              path:
+                - ./app/build/outputs/apk/debug
