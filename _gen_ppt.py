@@ -142,26 +142,30 @@ textbox(s, 0.9, 0.6, 11.5, 0.8, "04  用户体验与埋点（重点2）", 28, IN
 rule(s, 1.4)
 textbox(s, 0.9, 1.7, 11.5, 0.6, "三层爽点 × 可测指标", 18, OCHRE, bold=True)
 bullets(s, 0.9, 2.3, 11.5, 4.5, [
-    "瞬间爽：箱子归位回弹动画 + 音效 + 轻震动 → 监测 box_on_goal 频次",
+    "瞬间爽：箱子归位回弹动画 + 轻震动（无音效文件，降级说明）→ 用 pushes/steps 量化",
     "过程爽：无限撤销 = 后悔药，降低试错焦虑 → 撤销率越低说明关卡越顺",
     "结果爽：三星评价（步数≤最优=3星）激发重玩 → 重玩率/三星达成率",
-    "9 类埋点事件 EV01–EV09 写入本地 CSV，开发者看板实时显示",
+    "埋点设计 9 类，已实现 7 类写入本地 CSV（box_push/hint_used/tutorial_step 未实现，如实说明）",
     "5 个核心指标：通过率 / 步数效率 / 挫败指数 / 流失关卡 / 心流占比"
 ], 16)
 page_no(s, 6)
 
-# P7 数据驱动优化闭环
+# P7 数据驱动优化闭环（真实案例：看板统计与 CSV 不一致 → 定位 → 修复 → 复测）
 s = add_slide()
-textbox(s, 0.9, 0.6, 11.5, 0.8, "04  埋点驱动设计优化（闭环）", 28, INK, bold=True, font="宋体")
+textbox(s, 0.9, 0.6, 11.5, 0.8, "04  埋点驱动优化（闭环）", 28, INK, bold=True, font="宋体")
 rule(s, 1.4)
-textbox(s, 0.9, 1.7, 11.5, 0.6, "埋点不是摆设 —— 它真的改变了设计", 18, OCHRE, bold=True)
-bullets(s, 0.9, 2.4, 11.5, 4, [
-    "发现问题：看板显示某关撤销率/流失明显偏高",
-    "定位原因：结合步数效率判断是机制跳跃过大还是空间迷惑",
-    "优化：调整箱子初始位置 / 前置教学机制",
-    "复测：同一指标前后对比，量化改善",
-    "【待填：实机跑完后填入真实关卡 ID 与前后数值】"
-], 16)
+textbox(s, 0.9, 1.6, 6.6, 0.6, "指标先可信，再谈用指标调关卡", 18, OCHRE, bold=True)
+bullets(s, 0.9, 2.2, 6.4, 4.4, [
+    "现象：CSV 已有 L10 通关记录，看板却显示“未开始”、会话数 0",
+    "定位：看板 new EventLogger() 新建实例，内存统计不跨 Activity 共享（风险 R5）",
+    "修复：EventLogger.rebuildFromCsv() 以 CSV 为唯一事实源重放，同步累加（+33 行）",
+    "复测：L10 通过率 0% → 33%，会话数 0 → 3，与 CSV 逐项一致",
+    "结论：埋点不只描述体验，还能暴露统计链路缺陷；全程留痕 docs/优化闭环.md"
+], 14)
+shot = os.path.join(ROOT, "docs", "evidence", "看板_修复后_裁剪.png")
+if os.path.exists(shot):
+    s.shapes.add_picture(shot, Inches(7.75), Inches(2.3), width=Inches(4.85))
+    textbox(s, 7.75, 5.65, 4.85, 0.4, "修复后看板实机截图（L10 33% = CSV 1/3 通关）", 11, MUTED)
 page_no(s, 7)
 
 # P8 Token 消耗
@@ -181,13 +185,17 @@ page_no(s, 8)
 s = add_slide()
 textbox(s, 0.9, 0.6, 11.5, 0.8, "06  版本管理", 28, INK, bold=True, font="宋体")
 rule(s, 1.4)
-bullets(s, 0.9, 1.7, 11.5, 5, [
-    "Gitee 主库（国内快、私有）+ GitHub 镜像（展示、贡献图），一个本地仓库推两个远程",
-    "双分支：main 稳定版 / dev 开发版；里程碑 tag：v0.1 骨架 → v0.5 可玩 → v0.8 完整 → v1.0 终版",
-    "Commit 规范绑定评分点：feat(level) / feat(analytics) / art(theme) / docs(level) / data",
-    "【待填：git log --graph 截图 + 平台贡献图截图】",
-    "证据：git 历史本身就是“按评分点持续开发”的证明"
-], 16)
+bullets(s, 0.9, 1.65, 6.2, 4.4, [
+    "一个本地仓库推两个远程：Gitee 主库（国内快）+ GitHub 镜像（展示/贡献图）",
+    "分支 main 稳定 / dev 开发；4 个里程碑 tag：v0.1 → v0.5 → v0.8 → v1.0",
+    "Commit 前缀绑定评分点：feat(level) / feat(analytics) / art(theme) / docs(ppt) / data",
+    "12 次提交全部可追溯，tag 即回退点（要退回完整版可 checkout v0.8）",
+    "已具备推送条件：无密钥入库，local.properties 与 APK 均被 .gitignore 排除"
+], 14)
+graph = os.path.join(ROOT, "docs", "evidence", "git_log_graph.png")
+if os.path.exists(graph):
+    s.shapes.add_picture(graph, Inches(7.25), Inches(1.9), width=Inches(5.4))
+    textbox(s, 7.25, 4.95, 5.4, 0.4, "git log --graph 实际输出（12 次提交 / 4 tag）", 11, MUTED)
 page_no(s, 9)
 
 # P10 未来展望

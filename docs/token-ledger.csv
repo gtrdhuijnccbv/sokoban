@@ -8,4 +8,7 @@ date,tool,model,task,source,request_id,input_tokens,output_tokens,unit_price,cny
 2026-12-09,WorkBuddy,Claude,模拟器启动+冒烟测试+看板bug修复,workbuddy,-,0,0,订阅制,0,EventLogger加rebuildFromCsv
 2026-12-09,WorkBuddy,Claude,冒烟测试报告+三张截图取证,workbuddy,-,0,0,订阅制,0,docs/evidence/
 2026-12-09,WorkBuddy,Claude,本轮状态核对与账本补记,workbuddy,-,0,0,订阅制,0,收尾答疑
+2026-12-09,WorkBuddy,Claude,跨对话承接摘要与状态核对,workbuddy,-,0,0,订阅制,0,docs/对话承接摘要.md
+2026-12-09,WorkBuddy,Claude,路线B数据驱动闭环文档,workbuddy,-,0,0,订阅制,0,看板通过率0%→33%；docs/优化闭环.md
+2026-12-09,WorkBuddy,Claude,PPT定稿+git图谱证据生成,workbuddy,-,0,0,订阅制,0,P7看板截图/P9 git图谱/占位清零
 说明,,,,,,,,,,"本账本只记本项目。source=workbuddy 走订阅（组合A）；source=project_api 走专属key（组合B），金额留空以平台账单为准。request_id 用于去重。订阅制下金额记0表示边际成本为0，非零花销；工作量用note描述，按量计费时以平台账单替换。估算区间¥5-20见大作业方案.md第5节"
