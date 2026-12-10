@@ -20,4 +20,5 @@ date,tool,model,task,source,request_id,input_tokens,output_tokens,unit_price,cny
 2026-12-10,WorkBuddy,Claude,答辩PPT完整版16页(逐页导出目检),workbuddy,-,0,0,订阅制,0,归仓_答辩PPT_XXX1.0.pptx；git图谱重渲染20提交；SPEC补答辩版页码映射
 2026-12-10,WorkBuddy,Claude,项目交接文档(自测修改版)+PLAN补T17,workbuddy,-,0,0,订阅制,0,docs/下一步交接_自测意见修改.md 十节；含口径契约/联动清单/账本规范/v1.1流程
 2026-12-10,WorkBuddy,Claude,v1.1 自测意见1-9落地（主页面/关卡页/看板重构+连推机制+4关重算）,workbuddy,-,0,0,订阅制,0,"新增 UiKit/Progress/LegendView/HomeActivity；GameEngine 加锁定与连推；Levels 加 star3/star2/chainPush；_verify_levels.py 重写为 Dijkstra 并校验门槛与连推收益"
+2026-12-10,WorkBuddy,Claude,v1.2 自测意见1-3（去星级门槛/首页单入口+独立选关页/首页自绘背景）,workbuddy,-,0,0,订阅制,0,"新增 HomeBackdropView、LevelSelectActivity；HomeActivity 重写为封面页；MainActivity 步数行与通关弹窗改为定性文案；UiKit.stars 上移；版本 1.2（code 3），关卡与埋点口径未动"
 说明,,,,,,,,,,"本账本只记本项目。source=workbuddy 走订阅（组合A）；source=project_api 走专属key（组合B），金额留空以平台账单为准。request_id 用于去重。订阅制下金额记0表示边际成本为0，非零花销；工作量用note描述，按量计费时以平台账单替换。估算区间¥5-20见大作业方案.md第5节"

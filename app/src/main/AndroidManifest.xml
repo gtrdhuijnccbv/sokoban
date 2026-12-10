@@ -16,6 +16,7 @@
         </activity>
 
         <activity android:name=".HomeActivity" android:exported="false" />
+        <activity android:name=".LevelSelectActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false" />
         <activity android:name=".DashboardActivity" android:exported="false" />
     </application>

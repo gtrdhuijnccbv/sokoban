@@ -104,6 +104,13 @@ public final class UiKit {
         return l;
     }
 
+    /** 例：★★☆ */
+    public static String stars(int n) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 3; i++) sb.append(i < n ? "★" : "☆");
+        return sb.toString();
+    }
+
     public static void sectionLabel(Context c, LinearLayout parent, String s) {
         TextView t = text(c, s, 12, MUTED);
         t.setPadding(dp(c, 4), dp(c, 14), 0, dp(c, 8));

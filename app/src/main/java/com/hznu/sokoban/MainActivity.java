@@ -131,13 +131,11 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
 
     private void refreshInfo() {
         if (engine.getLevel() == null) return;
-        Levels.Level lv = engine.getLevel();
-        tvStep.setText("步数 " + engine.getSteps()
-                + "　·　三星 ≤" + lv.star3Steps + " 步"
-                + "　·　二星 ≤" + lv.star2Steps + " 步");
+        // 第二轮意见 1：步数行只报当前步数，不再显示三星/二星的步数门槛
+        tvStep.setText("步数 " + engine.getSteps());
     }
 
-    /** 返回主页面：先记一条退出埋点，再关闭本页 */
+    /** 返回关卡选择页：先记一条退出埋点，再关闭本页 */
     private void leave() {
         if (engine != null && engine.getLevel() != null && !won) {
             logger.log("level_exit", engine.getLevel().id,
@@ -185,7 +183,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         TextView head = UiKit.text(this, "归仓成功", 19, UiKit.INK);
         card.addView(head);
 
-        TextView starView = UiKit.text(this, HomeActivity.stars(stars), 34, UiKit.ACCENT);
+        TextView starView = UiKit.text(this, UiKit.stars(stars), 34, UiKit.ACCENT);
         starView.setGravity(Gravity.CENTER);
         starView.setPadding(0, UiKit.dp(this, 12), 0, UiKit.dp(this, 10));
         card.addView(starView);
@@ -194,9 +192,10 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         line1.setGravity(Gravity.CENTER);
         card.addView(line1);
 
-        String hint = stars == 3 ? "已达三星标准，步数 ≤" + lv.star3Steps
-                : "再省 " + Math.max(1, steps - (stars == 2 ? lv.star3Steps : lv.star2Steps))
-                  + " 步可升一星（三星 ≤" + lv.star3Steps + " 步）";
+        // 第二轮意见 1：不暴露星级步数门槛，只给方向性提示
+        String hint = stars == 3 ? "完美归仓，一步没多走"
+                : stars == 2 ? "再省几步，三星就是你的"
+                : "路线还能更短，重玩一次试试";
         TextView line2 = UiKit.text(this, hint, 12, UiKit.MUTED);
         line2.setGravity(Gravity.CENTER);
         line2.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 2));
@@ -218,7 +217,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
             dismissWin();
             loadLevel(currentIndex);
         }), btnLp(0));
-        actions.addView(UiKit.button(this, last ? "回主页面" : "下一关", true, v -> {
+        actions.addView(UiKit.button(this, last ? "返回选关" : "下一关", true, v -> {
             dismissWin();
             if (last) finish();
             else loadLevel(currentIndex + 1);
