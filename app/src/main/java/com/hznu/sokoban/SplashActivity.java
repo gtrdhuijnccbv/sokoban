@@ -8,7 +8,7 @@ import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-/** 启动页：展示 AI 生成的极简杂志风插画 1.6 秒后进入游戏 */
+/** 启动页：展示 AI 生成的极简杂志风插画 1.6 秒后进入主页面（关卡选择 + 看板入口） */
 public class SplashActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -21,7 +21,7 @@ public class SplashActivity extends AppCompatActivity {
         iv.setBackgroundColor(0xFFF4EFE6);
         setContentView(iv);
         new Handler().postDelayed(() -> {
-            startActivity(new Intent(this, MainActivity.class));
+            startActivity(new Intent(this, HomeActivity.class));
             finish();
         }, 1600);
     }

@@ -6,6 +6,11 @@ import java.util.Deque;
 /**
  * 核心玩法引擎：解析地图、移动、推箱、撤销、胜利判定。
  * 用不可变的格子类型 + 状态栈实现撤销，逻辑与绘制解耦。
+ *
+ * v1.1 规则变化（自测意见 6、8）：
+ * 1) 已归仓的箱子锁定，不能再被推动；
+ * 2) 开启连推的关卡，允许一个小球同时推动前后相邻的两个箱子（省步数）；
+ * 3) 星级改为每关独立门槛（star3 / star2），不再统一按最优步数比例算。
  */
 public class GameEngine {
 
@@ -14,8 +19,10 @@ public class GameEngine {
 
     private int rows, cols;
     private char[][] grid;
+    private boolean[][] goalMask;
     private int playerX, playerY;
     private int steps, pushes, undos;
+    private long startTime;
     private final Deque<Snapshot> history = new ArrayDeque<>();
     private Levels.Level level;
     private EventLogger logger;
@@ -58,10 +65,12 @@ public class GameEngine {
         cols = 0;
         for (String row : g) cols = Math.max(cols, row.length());
         grid = new char[rows][cols];
+        goalMask = new boolean[rows][cols];
         for (int y = 0; y < rows; y++) {
             for (int x = 0; x < cols; x++) {
                 char c = x < g[y].length() ? g[y].charAt(x) : WALL;
                 grid[y][x] = c;
+                goalMask[y][x] = (c == GOAL || c == BOX_ON_GOAL || c == PLAYER_ON_GOAL);
                 if (c == PLAYER || c == PLAYER_ON_GOAL) {
                     playerX = x;
                     playerY = y;
@@ -81,32 +90,48 @@ public class GameEngine {
         if (!inBounds(nx, ny) || grid[ny][nx] == WALL) return false;
 
         char target = grid[ny][nx];
-        char playerCell = grid[playerY][playerX];
+        if (target == BOX_ON_GOAL) return false; // 已归仓的箱子锁定
+
+        int secondX = -1, secondY = -1;
+        if (target == BOX) {
+            int bx = nx + dx, by = ny + dy;
+            if (!inBounds(bx, by)) return false;
+            char beyond = grid[by][bx];
+            if (beyond == WALL || beyond == BOX_ON_GOAL) return false;
+            if (beyond == BOX) {
+                if (!level.chainPush) return false;
+                int cx = bx + dx, cy = by + dy;
+                if (!inBounds(cx, cy)) return false;
+                char far = grid[cy][cx];
+                if (far != FLOOR && far != GOAL) return false;
+                secondX = cx;
+                secondY = cy;
+            }
+        }
 
         history.push(new Snapshot(grid, playerX, playerY, steps, pushes));
 
-        if (target == BOX || target == BOX_ON_GOAL) {
+        if (target == BOX) {
             int bx = nx + dx, by = ny + dy;
-            if (!inBounds(bx, by) || grid[by][bx] == WALL
-                    || grid[by][bx] == BOX || grid[by][bx] == BOX_ON_GOAL) {
-                history.pop();
-                return false;
+            if (secondX >= 0) {
+                // 连推：远端的箱子先落位，近端箱子补进它原来的格子
+                grid[secondY][secondX] = goalMask[secondY][secondX] ? BOX_ON_GOAL : BOX;
+                grid[by][bx] = goalMask[by][bx] ? BOX_ON_GOAL : BOX;
+                pushes += 2;
+                if (goalMask[secondY][secondX] || goalMask[by][bx]) notifyBoxOnGoal();
+            } else {
+                boolean toGoal = goalMask[by][bx];
+                grid[by][bx] = toGoal ? BOX_ON_GOAL : BOX;
+                pushes++;
+                if (toGoal) notifyBoxOnGoal();
             }
-            // 推动箱子
-            boolean boxWasOnGoal = (target == BOX_ON_GOAL);
-            boolean boxNowOnGoal = (grid[by][bx] == GOAL);
-            grid[by][bx] = boxNowOnGoal ? BOX_ON_GOAL : BOX;
-            grid[ny][nx] = (playerCell == PLAYER_ON_GOAL) ? PLAYER_ON_GOAL : PLAYER;
-            pushes++;
-            if (boxNowOnGoal && !boxWasOnGoal && listener != null) listener.onBoxOnGoal();
         }
 
         // 玩家落到新位置
-        grid[playerY][playerX] = (playerCell == PLAYER_ON_GOAL) ? GOAL : FLOOR;
+        grid[playerY][playerX] = goalMask[playerY][playerX] ? GOAL : FLOOR;
         playerX = nx;
         playerY = ny;
-        char dest = grid[playerY][playerX];
-        grid[playerY][playerX] = (dest == GOAL) ? PLAYER_ON_GOAL : PLAYER;
+        grid[playerY][playerX] = goalMask[playerY][playerX] ? PLAYER_ON_GOAL : PLAYER;
 
         steps++;
         logger.log("player_move", level.id, "step=" + steps);
@@ -120,7 +145,10 @@ public class GameEngine {
         return true;
     }
 
-    private long startTime;
+    private void notifyBoxOnGoal() {
+        if (listener != null) listener.onBoxOnGoal();
+    }
+
     public void markStart() { startTime = System.currentTimeMillis(); }
 
     /** 撤销一步 */
@@ -148,14 +176,14 @@ public class GameEngine {
     public boolean isSolved() {
         for (int y = 0; y < rows; y++)
             for (int x = 0; x < cols; x++)
-                if (grid[y][x] == BOX) return false; // 还有箱子没在目标上
+                if (grid[y][x] == BOX) return false; // 还有箱子没归仓
         return true;
     }
 
-    /** 三星：步数<=最优=3星，<=最优*1.5=2星，否则1星 */
+    /** 星级：按关卡独立门槛，≤star3 三星，≤star2 二星，其余一星 */
     public int stars() {
-        if (steps <= level.optimalSteps) return 3;
-        if (steps <= level.optimalSteps * 1.5) return 2;
+        if (steps <= level.star3Steps) return 3;
+        if (steps <= level.star2Steps) return 2;
         return 1;
     }
 

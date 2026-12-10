@@ -3,30 +3,36 @@ package com.hznu.sokoban;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** 自定义绘制：极简杂志风配色，网格/墙/箱子/目标/玩家，归位回弹反馈。 */
+/**
+ * 自定义绘制：极简杂志风配色，网格/墙/箱子/仓库位/小球，归位回弹反馈。
+ *
+ * v1.1：
+ * - 仓库位由空心圆改为菱形，避免和小球（实心圆）混淆（自测意见 5）；
+ * - 格子尺寸改为每帧按当前关卡重算，修复"从第 10 关起画面显示不完整"
+ *   （旧版只在 onMeasure 里算一次，换到更宽的关卡后仍用旧格子尺寸）。
+ */
 public class GameView extends View {
 
-    // 配色（对齐 docs/art-spec.md）
-    private static final int C_BG = Color.parseColor("#F4EFE6");
-    private static final int C_WALL = Color.parseColor("#C9C0B4");
-    private static final int C_TEXT = Color.parseColor("#2E2A27");
-    private static final int C_BOX = Color.parseColor("#D98352");
-    private static final int C_BOX_ON = Color.parseColor("#B5651D");
-    private static final int C_GOAL = Color.parseColor("#8FA79B");
-    private static final int C_PLAYER = Color.parseColor("#3B4A4F");
+    private static final int C_BG = UiKit.BG;
+    private static final int C_WALL = UiKit.WALL;
+    private static final int C_BOX = UiKit.BOX;
+    private static final int C_BOX_ON = UiKit.ACCENT;
+    private static final int C_GOAL = UiKit.GOAL;
+    private static final int C_PLAYER = UiKit.PRIMARY;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
     private GameEngine engine;
     private int cell;
     private float ox, oy;
-    private float boxPulse = 0f; // 归位回弹 0..1
+    private float boxPulse = 0f;
     private long lastSwipe = 0;
     private float downX, downY;
 
@@ -46,6 +52,7 @@ public class GameView extends View {
     }
 
     public void setEngine(GameEngine e) { this.engine = e; }
+
     public void setOnDirectionListener(OnDirectionListener l) { this.dirListener = l; }
 
     public void celebrateBoxOnGoal() {
@@ -59,21 +66,31 @@ public class GameView extends View {
         anim.start();
     }
 
+    /** 按当前关卡的行列数与控件可用空间重算格子尺寸，居中摆放 */
+    private void computeGeometry() {
+        if (engine == null) return;
+        int cols = engine.getCols(), rows = engine.getRows();
+        if (cols <= 0 || rows <= 0) return;
+        int availW = getWidth() - getPaddingLeft() - getPaddingRight();
+        int availH = getHeight() - getPaddingTop() - getPaddingBottom();
+        if (availW <= 0 || availH <= 0) return;
+        cell = Math.min(availW / (cols + 1), availH / (rows + 1));
+        if (cell < 8) cell = 8;
+        ox = getPaddingLeft() + (availW - cell * cols) / 2f;
+        oy = getPaddingTop() + (availH - cell * rows) / 2f;
+    }
+
     @Override
-    protected void onMeasure(int w, int h) {
-        super.onMeasure(w, h);
-        if (engine == null || engine.getCols() == 0) return;
-        int availW = getMeasuredWidth(), availH = getMeasuredHeight();
-        cell = Math.min(availW / (engine.getCols() + 2), availH / (engine.getRows() + 2));
-        if (cell < 12) cell = 12;
-        ox = (availW - cell * engine.getCols()) / 2f;
-        oy = (availH - cell * engine.getRows()) / 2f;
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        computeGeometry();
     }
 
     @Override
     protected void onDraw(Canvas c) {
         super.onDraw(c);
         if (engine == null) return;
+        computeGeometry();
         int rows = engine.getRows(), cols = engine.getCols();
         for (int y = 0; y < rows; y++) {
             for (int x = 0; x < cols; x++) {
@@ -82,23 +99,24 @@ public class GameView extends View {
                 switch (ch) {
                     case GameEngine.WALL:
                         paint.setColor(C_WALL);
+                        paint.setStyle(Paint.Style.FILL);
                         c.drawRect(px, py, px + cell, py + cell, paint);
                         break;
                     case GameEngine.GOAL:
-                        drawGoal(c, px, py);
+                        drawGoal(c, px, py, C_GOAL);
                         break;
                     case GameEngine.BOX:
                         drawBox(c, px, py, false);
                         break;
                     case GameEngine.BOX_ON_GOAL:
-                        drawGoal(c, px, py);
+                        drawGoal(c, px, py, C_GOAL);
                         drawBox(c, px, py, true);
                         break;
                     case GameEngine.PLAYER:
                         drawPlayer(c, px, py);
                         break;
                     case GameEngine.PLAYER_ON_GOAL:
-                        drawGoal(c, px, py);
+                        drawGoal(c, px, py, C_GOAL);
                         drawPlayer(c, px, py);
                         break;
                     default:
@@ -108,33 +126,50 @@ public class GameView extends View {
         }
     }
 
-    private void drawGoal(Canvas c, float px, float py) {
-        paint.setColor(C_GOAL);
+    /** 仓库位：空心菱形（与实心圆小球、方形箱子明确区分） */
+    private void drawGoal(Canvas c, float px, float py, int color) {
+        float cx = px + cell / 2f, cy = py + cell / 2f, r = cell * 0.30f;
+        path.reset();
+        path.moveTo(cx, cy - r);
+        path.lineTo(cx + r, cy);
+        path.lineTo(cx, cy + r);
+        path.lineTo(cx - r, cy);
+        path.close();
+        paint.setColor(color);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(Math.max(1.5f, cell * 0.04f));
-        float r = cell * 0.22f;
-        c.drawCircle(px + cell / 2f, py + cell / 2f, r, paint);
+        paint.setStrokeWidth(Math.max(1.5f, cell * 0.05f));
+        c.drawPath(path, paint);
         paint.setStyle(Paint.Style.FILL);
     }
 
     private void drawBox(Canvas c, float px, float py, boolean onGoal) {
         float grow = 1f + 0.18f * boxPulse;
-        float s = cell * 0.76f * grow;
+        float s = cell * 0.74f * grow;
         float left = px + (cell - s) / 2f, top = py + (cell - s) / 2f;
         paint.setColor(onGoal ? C_BOX_ON : C_BOX);
         paint.setStyle(Paint.Style.FILL);
         c.drawRoundRect(new RectF(left, top, left + s, top + s), cell * 0.12f, cell * 0.12f, paint);
-        paint.setColor(C_BG);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(Math.max(1f, cell * 0.03f));
-        c.drawLine(left + s * 0.25f, top + s * 0.25f, left + s * 0.75f, top + s * 0.25f, paint);
-        paint.setStyle(Paint.Style.FILL);
+        if (onGoal) {
+            // 归仓后的箱子盖一个小菱形，视觉上"卡进凹槽"
+            float cx = left + s / 2f, cy = top + s / 2f, r = s * 0.26f;
+            path.reset();
+            path.moveTo(cx, cy - r);
+            path.lineTo(cx + r, cy);
+            path.lineTo(cx, cy + r);
+            path.lineTo(cx - r, cy);
+            path.close();
+            paint.setColor(C_BG);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, cell * 0.035f));
+            c.drawPath(path, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
     }
 
     private void drawPlayer(Canvas c, float px, float py) {
         paint.setColor(C_PLAYER);
         paint.setStyle(Paint.Style.FILL);
-        c.drawCircle(px + cell / 2f, py + cell / 2f, cell * 0.28f, paint);
+        c.drawCircle(px + cell / 2f, py + cell / 2f, cell * 0.27f, paint);
     }
 
     @Override
@@ -149,9 +184,8 @@ public class GameView extends View {
                 long now = System.currentTimeMillis();
                 if (now - lastSwipe < 150) return true; // 防连点
                 if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) {
-                    // 轻点：按屏幕四分区移动（比滑动更稳，适配新手）
+                    // 轻点：按屏幕左右/上下四分区移动
                     int col = e.getX() < getWidth() / 2f ? -1 : 1;
-                    int row = e.getY() < getHeight() / 2f ? -1 : 1;
                     if (dirListener != null) dirListener.onDirection(col, 0);
                     lastSwipe = now;
                     return true;

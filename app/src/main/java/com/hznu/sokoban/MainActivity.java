@@ -1,6 +1,5 @@
 package com.hznu.sokoban;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -8,22 +7,28 @@ import android.os.Vibrator;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-/** 主界面：游戏区 + 步数/星级信息 + 撤销/重开/选关/看板 按钮 */
+/**
+ * 关卡页：顶部「第 X 关」+ 步数条，中间棋盘，底部撤销/重开/返回（自测意见 2、5）。
+ * 关卡 ID（L10…）只用于埋点，不在界面上展示。
+ */
 public class MainActivity extends AppCompatActivity implements GameEngine.OnEventListener {
+
+    public static final String EXTRA_LEVEL_INDEX = "level_index";
 
     private GameView gameView;
     private GameEngine engine;
     private EventLogger logger;
-    private TextView tvInfo;
+    private TextView tvStep;
+    private TextView tvTitle, tvChapter;
     private int currentIndex = 0;
     private boolean won = false;
+    private android.app.Dialog winDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,35 +36,61 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         logger = new EventLogger(this);
         logger.log("session", "-", "app_open");
 
-        // 代码构建 UI（无需 XML 布局，减少文件与构建风险）
+        currentIndex = getIntent().getIntExtra(EXTRA_LEVEL_INDEX, 0);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFFF4EFE6);
+        root.setBackgroundColor(UiKit.BG);
+        int side = UiKit.dp(this, 14);
+        root.setPadding(side, UiKit.dp(this, 18), side, UiKit.dp(this, 16));
 
-        tvInfo = new TextView(this);
-        tvInfo.setTextColor(0xFF2E2A27);
-        tvInfo.setTextSize(16);
-        tvInfo.setGravity(Gravity.CENTER);
-        tvInfo.setPadding(0, 24, 0, 12);
-        root.addView(tvInfo, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // 第一行：第 X 关 + 章节名（ID 隐藏）
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tvTitle = UiKit.text(this, "", 20, UiKit.INK);
+        tvTitle.setId(View.generateViewId());
+        titleRow.addView(tvTitle, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView tvChapter = UiKit.text(this, "", 11, UiKit.MUTED);
+        titleRow.addView(tvChapter);
+        root.addView(titleRow);
+        this.tvTitle = tvTitle;
+        this.tvChapter = tvChapter;
+
+        // 第二行：步数单独一行，加底色
+        tvStep = UiKit.text(this, "", 13, UiKit.INK);
+        tvStep.setGravity(Gravity.CENTER);
+        tvStep.setPadding(0, UiKit.dp(this, 9), 0, UiKit.dp(this, 9));
+        tvStep.setBackground(UiKit.rounded(UiKit.STEP_BG, 10, 0, 0, this));
+        LinearLayout.LayoutParams stepLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stepLp.topMargin = UiKit.dp(this, 10);
+        root.addView(tvStep, stepLp);
 
         gameView = new GameView(this);
         LinearLayout.LayoutParams gvp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        gameView.setLayoutParams(gvp);
-        root.addView(gameView);
+        gvp.topMargin = UiKit.dp(this, 8);
+        root.addView(gameView, gvp);
+
+        root.addView(new LegendView(this), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView rule = UiKit.text(this,
+                "滑动屏幕或点击四角移动小球，把箱子推到菱形仓库位上；已归仓的箱子不能再被推动。",
+                11, UiKit.MUTED);
+        rule.setGravity(Gravity.CENTER);
+        rule.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 4),
+                UiKit.dp(this, 6), UiKit.dp(this, 10));
+        root.addView(rule);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER);
-        bar.setPadding(0, 12, 0, 24);
-        bar.addView(button("撤销", v -> engine.undo()));
-        bar.addView(button("重开", v -> engine.restart()));
-        bar.addView(button("选关", v -> showLevelSelect()));
-        bar.addView(button("看板", v -> startActivity(new Intent(this, DashboardActivity.class))));
-        root.addView(bar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.addView(UiKit.button(this, "撤销", true, v -> engine.undo()), btnLp(0));
+        bar.addView(UiKit.button(this, "重开", true, v -> engine.restart()), btnLp(8));
+        bar.addView(UiKit.button(this, "返回", false, v -> leave()), btnLp(8));
+        root.addView(bar);
 
         setContentView(root);
 
@@ -71,25 +102,19 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
             }
             @Override public void onUndo() { engine.undo(); }
         });
-        loadLevel(0);
+        loadLevel(currentIndex);
     }
 
-    private Button button(String text, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(0xFFFFFFFF);
-        b.setBackgroundColor(0xFF3B4A4F);
+    private LinearLayout.LayoutParams btnLp(int leftGapDp) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p.setMargins(8, 0, 8, 0);
-        b.setLayoutParams(p);
-        b.setOnClickListener(l);
-        return b;
+        p.leftMargin = UiKit.dp(this, leftGapDp);
+        return p;
     }
 
     private void loadLevel(int index) {
         if (index < 0 || index >= Levels.size()) return;
-        if (engine != null && engine.getLevel() != null && !won) {
+        if (engine.getLevel() != null && !won) {
             logger.log("level_exit", engine.getLevel().id,
                     "steps=" + engine.getSteps() + ",reason=switch");
         }
@@ -97,14 +122,33 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         won = false;
         engine.load(Levels.LEVELS.get(index));
         engine.markStart();
+        Levels.Level lv = engine.getLevel();
+        tvTitle.setText("第 " + Levels.displayNumber(lv) + " 关");
+        tvChapter.setText(Levels.chapterName(Levels.displayNumber(lv)));
         refreshInfo();
+        gameView.requestLayout();
     }
 
     private void refreshInfo() {
         if (engine.getLevel() == null) return;
         Levels.Level lv = engine.getLevel();
-        tvInfo.setText("第 " + Levels.displayNumber(lv) + " 关 · " + lv.id
-                + "    步数 " + engine.getSteps() + "/" + lv.optimalSteps);
+        tvStep.setText("步数 " + engine.getSteps()
+                + "　·　三星 ≤" + lv.star3Steps + " 步"
+                + "　·　二星 ≤" + lv.star2Steps + " 步");
+    }
+
+    /** 返回主页面：先记一条退出埋点，再关闭本页 */
+    private void leave() {
+        if (engine != null && engine.getLevel() != null && !won) {
+            logger.log("level_exit", engine.getLevel().id,
+                    "steps=" + engine.getSteps() + ",reason=back");
+        }
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        leave();
     }
 
     @Override
@@ -126,37 +170,73 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
     public void onWin(int steps, int pushes, int undos, long timeMs) {
         won = true;
         int stars = engine.stars();
-        String starStr = new String(new char[stars]).replace("\0", "★")
-                + new String(new char[3 - stars]).replace("\0", "☆");
-        String msg = "步数 " + steps + "（最优 " + engine.getLevel().optimalSteps + "）\n"
-                + "推动 " + pushes + " · 撤销 " + undos + "\n"
-                + "用时 " + (timeMs / 1000) + " 秒\n\n" + starStr;
-        new AlertDialog.Builder(this)
-                .setTitle("归仓成功")
-                .setMessage(msg)
-                .setPositiveButton(currentIndex + 1 < Levels.size() ? "下一关" : "完成",
-                        (d, w) -> {
-                            if (currentIndex + 1 < Levels.size()) loadLevel(currentIndex + 1);
-                            else Toast.makeText(this, "全部通关，恭喜！", Toast.LENGTH_SHORT).show();
-                        })
-                .setNeutralButton("重玩", (d, w) -> loadLevel(currentIndex))
-                .setCancelable(false)
-                .show();
+        Progress.record(this, engine.getLevel().id, stars);
+        showWinDialog(steps, pushes, undos, timeMs, stars);
     }
 
-    private void showLevelSelect() {
-        String[] names = new String[Levels.size()];
-        for (int i = 0; i < Levels.size(); i++)
-            names[i] = "第 " + (i + 1) + " 关 · " + Levels.LEVELS.get(i).id;
-        new AlertDialog.Builder(this)
-                .setTitle("选择关卡")
-                .setItems(names, (d, which) -> loadLevel(which))
-                .setNegativeButton("取消", null)
-                .show();
+    private void showWinDialog(int steps, int pushes, int undos, long timeMs, int stars) {
+        Levels.Level lv = engine.getLevel();
+        boolean last = currentIndex + 1 >= Levels.size();
+
+        LinearLayout card = UiKit.card(this);
+        card.setPadding(UiKit.dp(this, 22), UiKit.dp(this, 22),
+                UiKit.dp(this, 22), UiKit.dp(this, 18));
+
+        TextView head = UiKit.text(this, "归仓成功", 19, UiKit.INK);
+        card.addView(head);
+
+        TextView starView = UiKit.text(this, HomeActivity.stars(stars), 34, UiKit.ACCENT);
+        starView.setGravity(Gravity.CENTER);
+        starView.setPadding(0, UiKit.dp(this, 12), 0, UiKit.dp(this, 10));
+        card.addView(starView);
+
+        TextView line1 = UiKit.text(this, "第 " + Levels.displayNumber(lv) + " 关　步数 " + steps, 14, UiKit.INK);
+        line1.setGravity(Gravity.CENTER);
+        card.addView(line1);
+
+        String hint = stars == 3 ? "已达三星标准，步数 ≤" + lv.star3Steps
+                : "再省 " + Math.max(1, steps - (stars == 2 ? lv.star3Steps : lv.star2Steps))
+                  + " 步可升一星（三星 ≤" + lv.star3Steps + " 步）";
+        TextView line2 = UiKit.text(this, hint, 12, UiKit.MUTED);
+        line2.setGravity(Gravity.CENTER);
+        line2.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 2));
+        card.addView(line2);
+
+        TextView line3 = UiKit.text(this,
+                "推动 " + pushes + "　撤销 " + undos + "　用时 " + (timeMs / 1000) + " 秒",
+                12, UiKit.MUTED);
+        line3.setGravity(Gravity.CENTER);
+        card.addView(line3);
+
+        card.addView(UiKit.spacer(this, 14));
+        card.addView(UiKit.divider(this));
+        card.addView(UiKit.spacer(this, 14));
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(UiKit.button(this, "重玩", false, v -> {
+            dismissWin();
+            loadLevel(currentIndex);
+        }), btnLp(0));
+        actions.addView(UiKit.button(this, last ? "回主页面" : "下一关", true, v -> {
+            dismissWin();
+            if (last) finish();
+            else loadLevel(currentIndex + 1);
+        }), btnLp(10));
+        card.addView(actions);
+
+        winDialog = UiKit.dialog(this, card);
+        winDialog.show();
+    }
+
+    private void dismissWin() {
+        if (winDialog != null && winDialog.isShowing()) winDialog.dismiss();
+        winDialog = null;
     }
 
     @Override
     protected void onDestroy() {
+        dismissWin();
         logger.log("session", "-", "app_close");
         super.onDestroy();
     }
