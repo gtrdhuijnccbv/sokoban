@@ -33,6 +33,20 @@ public class HomeActivity extends AppCompatActivity {
 
         FrameLayout root = new FrameLayout(this);
 
+        // 右上角设置图标（自测意见 3.0）：点击弹出悬浮设置窗
+        TextView gear = UiKit.text(this, "⚙", 22, UiKit.PRIMARY);
+        gear.setGravity(Gravity.CENTER);
+        GradientDrawable gearBg = UiKit.rounded(UiKit.PAPER, 12, UiKit.LINE, 1, this);
+        gear.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1A2E2A27), gearBg, null));
+        gear.setClickable(true);
+        gear.setOnClickListener(v -> SettingsDialog.show(this));
+        FrameLayout.LayoutParams gearLp = new FrameLayout.LayoutParams(
+                UiKit.dp(this, 44), UiKit.dp(this, 44));
+        gearLp.gravity = Gravity.TOP | Gravity.END;
+        gearLp.topMargin = UiKit.dp(this, 42);
+        gearLp.rightMargin = UiKit.dp(this, 18);
+        root.addView(gear, gearLp);
+
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(UiKit.dp(this, 28), UiKit.dp(this, 56),

@@ -32,6 +32,17 @@ public final class Progress {
         return n;
     }
 
+    /**
+     * 关卡是否解锁（自测意见 3.0）。
+     * 开发者模式全开；普通模式要求前一关已通关（跨章亦然：第 5 关需第 4 关通关）。
+     */
+    public static boolean isUnlocked(Context c, int index) {
+        if (Settings.devMode(c)) return true;
+        if (index <= 0) return true;
+        Levels.Level prev = Levels.LEVELS.get(index - 1);
+        return bestStars(c, prev.id) > 0;
+    }
+
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }

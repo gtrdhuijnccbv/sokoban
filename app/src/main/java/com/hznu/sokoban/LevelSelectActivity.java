@@ -77,15 +77,10 @@ public class LevelSelectActivity extends AppCompatActivity {
         root.addView(grid, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 内容不满一屏时，把看板入口与说明压到页面底部，避免下方大片空白
+        // v1.4：看板入口移除，只保留首页的；弹性留白把说明压到底部
         View fill = new View(this);
         root.addView(fill, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        TextView dash = UiKit.button(this, "开发者看板", false,
-                v -> startActivity(new Intent(this, DashboardActivity.class)));
-        root.addView(dash, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView note = UiKit.text(this, "埋点数据实时重放自 events.csv，无联网上报", 11, UiKit.MUTED);
         note.setGravity(Gravity.CENTER);
@@ -100,7 +95,8 @@ public class LevelSelectActivity extends AppCompatActivity {
         super.onResume();
         fillGrid();
         summary.setText("已通关 " + Progress.clearedCount(this) + "/" + Levels.size()
-                + "　·　★ " + Progress.totalStars(this) + "/" + (Levels.size() * 3));
+                + "　·　★ " + Progress.totalStars(this) + "/" + (Levels.size() * 3)
+                + (Settings.devMode(this) ? "　·　开发者模式（全解锁）" : ""));
     }
 
     /** 按章节分组：每 4 关一段，段前加章节标题 */
@@ -146,10 +142,11 @@ public class LevelSelectActivity extends AppCompatActivity {
         return p;
     }
 
-    /** 关卡卡片：序号 + 章节 + 星数。不再显示星级步数门槛（第二轮意见 1） */
+    /** 关卡卡片：章节内编号 + 星数 + 锁定态。L 编号只在埋点/存档里保留 */
     private View levelCard(int index) {
         final Levels.Level lv = Levels.LEVELS.get(index);
         int best = Progress.bestStars(this, lv.id);
+        boolean unlocked = Progress.isUnlocked(this, index);
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -157,21 +154,30 @@ public class LevelSelectActivity extends AppCompatActivity {
         card.setMinimumHeight(UiKit.dp(this, 92));
         card.setPadding(UiKit.dp(this, 8), UiKit.dp(this, 18),
                 UiKit.dp(this, 8), UiKit.dp(this, 16));
-        GradientDrawable base = UiKit.rounded(best > 0 ? 0xFFF7F0E2 : UiKit.PAPER,
-                12, best > 0 ? UiKit.GOAL : UiKit.LINE, 1, this);
-        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1A2E2A27), base, null));
-        card.setClickable(true);
-        card.setOnClickListener(v -> {
-            Intent it = new Intent(this, MainActivity.class);
-            it.putExtra(MainActivity.EXTRA_LEVEL_INDEX, index);
-            startActivity(it);
-        });
 
-        TextView no = UiKit.text(this, String.valueOf(index + 1), 24, UiKit.INK);
+        int fill = unlocked ? (best > 0 ? 0xFFF7F0E2 : UiKit.PAPER) : 0xFFEDE7DC;
+        int stroke = unlocked ? (best > 0 ? UiKit.GOAL : UiKit.LINE) : 0xFFD5CCBE;
+        GradientDrawable base = UiKit.rounded(fill, 12, stroke, 1, this);
+        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1A2E2A27), base, null));
+        card.setClickable(unlocked);
+        if (unlocked) {
+            card.setOnClickListener(v -> {
+                Intent it = new Intent(this, MainActivity.class);
+                it.putExtra(MainActivity.EXTRA_LEVEL_INDEX, index);
+                startActivity(it);
+            });
+        } else {
+            // 未解锁：点击给提示，不进关卡
+            card.setOnClickListener(v -> android.widget.Toast.makeText(this,
+                    "请先通关前一关，或在首页设置里打开开发者模式", android.widget.Toast.LENGTH_SHORT).show());
+        }
+
+        TextView no = UiKit.text(this, lv.label(),
+                24, unlocked ? UiKit.INK : 0xFFB0A79A);
         no.setGravity(Gravity.CENTER);
         card.addView(no);
 
-        TextView stars = UiKit.text(this, UiKit.stars(best), 12,
+        TextView stars = UiKit.text(this, unlocked ? UiKit.stars(best) : "— — —", 12,
                 best > 0 ? UiKit.ACCENT : 0xFFC9C0B4);
         stars.setGravity(Gravity.CENTER);
         stars.setPadding(0, UiKit.dp(this, 6), 0, 0);

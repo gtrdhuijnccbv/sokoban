@@ -121,7 +121,8 @@ public class DashboardActivity extends AppCompatActivity {
         LinearLayout first = new LinearLayout(this);
         first.setOrientation(LinearLayout.HORIZONTAL);
         first.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = UiKit.text(this, "第 " + (index + 1) + " 关", 14, UiKit.INK);
+        // v1.4：显示章节内编号（每章从 1 起），右侧仍显示 L 编号防止重号混淆
+        TextView name = UiKit.text(this, Levels.chapterLabel(lv.id), 14, UiKit.INK);
         first.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView id = UiKit.text(this, lv.id, 10, UiKit.MUTED);

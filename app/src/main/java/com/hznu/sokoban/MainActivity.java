@@ -39,6 +39,12 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
 
         currentIndex = getIntent().getIntExtra(EXTRA_LEVEL_INDEX, 0);
         if (currentIndex < 0 || currentIndex >= Levels.size()) currentIndex = 0;
+        // v1.4：普通模式下拦截未解锁关卡（防止外部 Intent 绕过选关页的锁定）
+        if (!Progress.isUnlocked(this, currentIndex)) {
+            currentIndex = firstUnlockedIndex();
+            android.widget.Toast.makeText(this,
+                    "该关卡尚未解锁，请先通关前一关", android.widget.Toast.LENGTH_SHORT).show();
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -76,18 +82,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         gvp.topMargin = UiKit.dp(this, 8);
         root.addView(gameView, gvp);
 
-        root.addView(new LegendView(this), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView rule = UiKit.text(this,
-                "用下方方向键或滑动屏幕移动小球，把箱子推到菱形仓库位上；已归仓的箱子不能再被推动。",
-                11, UiKit.MUTED);
-        rule.setGravity(Gravity.CENTER);
-        rule.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 4),
-                UiKit.dp(this, 6), UiKit.dp(this, 6));
-        root.addView(rule);
-
-        // v1.3：实体游戏机风格十字方向键（点击四角移动已移除，滑动继续保留）
+        // v1.4：方向键移到「游戏界面下方、图例上方」（点击四角移动已移除，滑动继续保留）
         DPadView dpad = new DPadView(this);
         dpad.setOnDirectionListener((dx, dy) -> {
             if (!won) engine.move(dx, dy);
@@ -98,6 +93,17 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         dpadRow.addView(dpad, new LinearLayout.LayoutParams(dpadSize, dpadSize));
         root.addView(dpadRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        root.addView(new LegendView(this), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView rule = UiKit.text(this,
+                "用方向键或滑动屏幕移动小球，把箱子推到菱形仓库位上；已归仓的箱子不能再被推动。",
+                11, UiKit.MUTED);
+        rule.setGravity(Gravity.CENTER);
+        rule.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 4),
+                UiKit.dp(this, 6), UiKit.dp(this, 6));
+        root.addView(rule);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -121,6 +127,14 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         loadLevel(currentIndex);
     }
 
+    /** 普通模式下首个未通关的关卡索引（至少第 1 关） */
+    private int firstUnlockedIndex() {
+        for (int i = 0; i < Levels.size(); i++) {
+            if (Progress.bestStars(this, Levels.LEVELS.get(i).id) == 0) return i;
+        }
+        return 0;
+    }
+
     private LinearLayout.LayoutParams btnLp(int leftGapDp) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -139,7 +153,8 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         engine.load(Levels.LEVELS.get(index));
         engine.markStart();
         Levels.Level lv = engine.getLevel();
-        tvTitle.setText("第 " + Levels.displayNumber(lv) + " 关");
+        // v1.4：每章从 1 开始编号，标题显示章节内位置（如 2-3）；L 编号只进埋点/存档，不显示
+        tvTitle.setText(lv.label());
         tvChapter.setText(Levels.chapterName(Levels.displayNumber(lv)));
         if (backdrop != null) {
             Backdrop.switchImage(this, backdrop, Backdrop.chapterDrawable(Levels.displayNumber(lv)));
@@ -177,10 +192,14 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
     @Override
     public void onBoxOnGoal() {
         gameView.celebrateBoxOnGoal();
-        Vibrator vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-        if (vib != null && vib.hasVibrator()) {
-            try { vib.vibrate(30); } catch (Exception ignored) {}
+        // v1.4：震动/音效受设置面板控制
+        if (Settings.vibrate(this)) {
+            Vibrator vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (vib != null && vib.hasVibrator()) {
+                try { vib.vibrate(30); } catch (Exception ignored) {}
+            }
         }
+        Sound.chime(this);
     }
 
     @Override
@@ -188,6 +207,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         won = true;
         int stars = engine.stars();
         Progress.record(this, engine.getLevel().id, stars);
+        Sound.chime(this);
         showWinDialog(steps, pushes, undos, timeMs, stars);
     }
 
@@ -253,8 +273,21 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        Sound.startMusic(this);
+    }
+
+    @Override
+    protected void onPause() {
+        Sound.stopMusic();
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         dismissWin();
+        Sound.stopMusic();
         logger.log("session", "-", "app_close");
         super.onDestroy();
     }

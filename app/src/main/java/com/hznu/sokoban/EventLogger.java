@@ -38,7 +38,14 @@ public class EventLogger {
     }
 
     public void log(String event, String levelId, String params) {
-        writeRaw(fmt.format(new Date()) + "," + event + "," + levelId + "," + params);
+        // v1.4：level_id 列保留 L10/L20 等稳定 ID 防混淆；params 追加「第X章第Y关」位置，
+        // 这样后台既能按 L 编号关联历史数据，也能读出章节内重号后的真实位置。
+        String enriched = params;
+        if (levelId != null && levelId.startsWith("L")) {
+            String pos = Levels.chapterLabel(levelId);
+            if (!"-".equals(pos)) enriched = "pos=" + pos + "," + params;
+        }
+        writeRaw(fmt.format(new Date()) + "," + event + "," + levelId + "," + enriched);
         switch (event) {
             case "level_start":
                 inc(startsByLevel, levelId);
