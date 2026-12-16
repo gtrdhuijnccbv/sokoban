@@ -74,9 +74,12 @@ public final class SettingsDialog {
 
         Switch sw = new Switch(c);
         sw.setChecked(checked);
-        sw.setOnCheckedChangeListener((button, on) -> {
+        // 只在用户主动点击时落盘：程序化 setChecked / View 状态恢复不得改写设置，
+        // 否则打开设置窗就可能把开发者模式、音乐等开关全部重置成"开"。
+        sw.setOnClickListener(v -> {
+            boolean on = sw.isChecked();
             Settings.set(c, key, on);
-            if (extra != null) extra.onCheckedChanged(button, on);
+            if (extra != null) extra.onCheckedChanged(sw, on);
         });
         row.addView(sw);
         return row;
