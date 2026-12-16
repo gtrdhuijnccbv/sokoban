@@ -22,6 +22,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
     public static final String EXTRA_LEVEL_INDEX = "level_index";
 
     private GameView gameView;
+    private android.widget.FrameLayout backdrop;
     private GameEngine engine;
     private EventLogger logger;
     private TextView tvStep;
@@ -37,10 +38,11 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         logger.log("session", "-", "app_open");
 
         currentIndex = getIntent().getIntExtra(EXTRA_LEVEL_INDEX, 0);
+        if (currentIndex < 0 || currentIndex >= Levels.size()) currentIndex = 0;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(UiKit.BG);
+        // v1.3: 背景透明，露出 Backdrop 主题图
         int side = UiKit.dp(this, 14);
         root.setPadding(side, UiKit.dp(this, 18), side, UiKit.dp(this, 16));
 
@@ -78,12 +80,24 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView rule = UiKit.text(this,
-                "滑动屏幕或点击四角移动小球，把箱子推到菱形仓库位上；已归仓的箱子不能再被推动。",
+                "用下方方向键或滑动屏幕移动小球，把箱子推到菱形仓库位上；已归仓的箱子不能再被推动。",
                 11, UiKit.MUTED);
         rule.setGravity(Gravity.CENTER);
         rule.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 4),
-                UiKit.dp(this, 6), UiKit.dp(this, 10));
+                UiKit.dp(this, 6), UiKit.dp(this, 6));
         root.addView(rule);
+
+        // v1.3：实体游戏机风格十字方向键（点击四角移动已移除，滑动继续保留）
+        DPadView dpad = new DPadView(this);
+        dpad.setOnDirectionListener((dx, dy) -> {
+            if (!won) engine.move(dx, dy);
+        });
+        int dpadSize = UiKit.dp(this, 104);
+        LinearLayout dpadRow = new LinearLayout(this);
+        dpadRow.setGravity(Gravity.CENTER_HORIZONTAL);
+        dpadRow.addView(dpad, new LinearLayout.LayoutParams(dpadSize, dpadSize));
+        root.addView(dpadRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -92,7 +106,9 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         bar.addView(UiKit.button(this, "返回", false, v -> leave()), btnLp(8));
         root.addView(bar);
 
-        setContentView(root);
+        backdrop = Backdrop.wrap(this, root,
+                Backdrop.chapterDrawable(Levels.displayNumber(Levels.LEVELS.get(currentIndex))), 0x4DF4EFE6);
+        setContentView(backdrop);
 
         engine = new GameEngine(logger, this);
         gameView.setEngine(engine);
@@ -125,6 +141,9 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         Levels.Level lv = engine.getLevel();
         tvTitle.setText("第 " + Levels.displayNumber(lv) + " 关");
         tvChapter.setText(Levels.chapterName(Levels.displayNumber(lv)));
+        if (backdrop != null) {
+            Backdrop.switchImage(this, backdrop, Backdrop.chapterDrawable(Levels.displayNumber(lv)));
+        }
         refreshInfo();
         gameView.requestLayout();
     }

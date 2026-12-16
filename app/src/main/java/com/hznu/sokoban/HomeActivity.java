@@ -17,11 +17,11 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 /**
- * 首页 / 封面页（第二轮自测意见 2、3）。
+ * 首页 / 封面页。
  *
- * 意见 2：首页只保留一个入口按钮，选关搬到 {@link LevelSelectActivity}；
- * 意见 3：背景改由 {@link HomeBackdropView} 自绘（渐变 + 透视地面 + 箱子剪影），
- *         不再是纯色大平面。
+ * v1.2：选关搬到 {@link LevelSelectActivity}，首页只留一个入口。
+ * v1.3（第二轮自测意见 2.0）：看板入口放回首页，与「进入关卡」并列；
+ *       背景改为 AI 生成的仓库主题图（见 {@link Backdrop}）。
  */
 public class HomeActivity extends AppCompatActivity {
 
@@ -32,8 +32,6 @@ public class HomeActivity extends AppCompatActivity {
         getWindow().setStatusBarColor(0xFFFDF9F1);
 
         FrameLayout root = new FrameLayout(this);
-        root.addView(new HomeBackdropView(this), new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -81,6 +79,14 @@ public class HomeActivity extends AppCompatActivity {
         content.addView(enter, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // v1.3：开发者看板入口回到首页，与「进入关卡」并列
+        TextView dash = UiKit.button(this, "开发者看板", false,
+                v -> startActivity(new Intent(this, DashboardActivity.class)));
+        LinearLayout.LayoutParams dashLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dashLp.topMargin = UiKit.dp(this, 10);
+        content.addView(dash, dashLp);
+
         TextView tip = UiKit.text(this, "12 关 · 3 章 · 一步一归仓", 11, UiKit.MUTED);
         tip.setGravity(Gravity.CENTER);
         tip.setPadding(0, UiKit.dp(this, 12), 0, 0);
@@ -94,7 +100,7 @@ public class HomeActivity extends AppCompatActivity {
         version.setGravity(Gravity.CENTER);
         content.addView(version);
 
-        setContentView(root);
+        setContentView(Backdrop.wrap(this, root, R.drawable.bg_home, 0));
     }
 
     /** 版本号从安装包读取，升版只改 build.gradle 一处 */

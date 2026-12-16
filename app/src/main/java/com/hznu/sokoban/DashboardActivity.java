@@ -24,7 +24,7 @@ public class DashboardActivity extends AppCompatActivity {
         logger.rebuildFromCsv(); // CSV 是唯一事实源
 
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(UiKit.BG);
+        // v1.3: 背景透明，露出 Backdrop 主题图
         sv.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
@@ -90,7 +90,7 @@ public class DashboardActivity extends AppCompatActivity {
         foot.setPadding(0, UiKit.dp(this, 14), 0, 0);
         root.addView(foot);
 
-        setContentView(sv);
+        setContentView(Backdrop.wrap(this, sv, R.drawable.bg_dashboard, 0x3CF4EFE6));
     }
 
     private LinearLayout.LayoutParams weight() {

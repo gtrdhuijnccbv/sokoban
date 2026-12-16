@@ -28,7 +28,7 @@ public class LevelSelectActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(UiKit.BG);
+        // v1.3: 背景透明，露出 Backdrop 主题图
         sv.setFillViewport(true);
         sv.setClipToPadding(false);
 
@@ -92,7 +92,7 @@ public class LevelSelectActivity extends AppCompatActivity {
         note.setPadding(0, UiKit.dp(this, 10), 0, 0);
         root.addView(note);
 
-        setContentView(sv);
+        setContentView(Backdrop.wrap(this, sv, R.drawable.bg_select, 0x3CF4EFE6));
     }
 
     @Override

@@ -48,7 +48,8 @@ public class GameView extends View {
     public GameView(Context c, AttributeSet a) { super(c, a); init(); }
 
     private void init() {
-        setBackgroundColor(C_BG);
+        // v1.3：背景透明，让 Backdrop 的主题图透出来（墙/箱子仍各自绘制）
+        setBackgroundColor(android.graphics.Color.TRANSPARENT);
     }
 
     public void setEngine(GameEngine e) { this.engine = e; }
@@ -184,9 +185,7 @@ public class GameView extends View {
                 long now = System.currentTimeMillis();
                 if (now - lastSwipe < 150) return true; // 防连点
                 if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) {
-                    // 轻点：按屏幕左右/上下四分区移动
-                    int col = e.getX() < getWidth() / 2f ? -1 : 1;
-                    if (dirListener != null) dirListener.onDirection(col, 0);
+                    // v1.3：轻点不再移动，方向改由 DPadView 承担；滑动手势保留
                     lastSwipe = now;
                     return true;
                 }
