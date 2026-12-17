@@ -537,10 +537,10 @@ rect(s, LM, 6.06, CW, 0.66, fill=SAGE_L, line=None, radius=0.05)
 tb(s, LM + 0.24, 6.16, CW - 0.5, 0.46, "关键点：CI 校验的是答辩同一套关卡——脚本读的是 Levels.java，不是一份过期副本。", 11, RGBColor(0x2F, 0x4A, 0x3E), True, BODY_F)
 
 # =====================================================================
-# P12 版本管理：GitHub / Gitee 双远程（用户指定：1 页讲清怎么管版本）
+# P12 版本管理：仅 GitHub 单一远程（用户指定：1 页讲清怎么管版本）
 # =====================================================================
 s = new_slide()
-head(s, "05 / 工程实现", "一仓两库：用 GitHub 与 Gitee 管版本", 12)
+head(s, "05 / 工程实现", "用 GitHub 管版本：一条提交链到 v1.5", 12)
 
 tb(s, LM, 1.86, 6.45, 0.30, "三个动作，把每一轮自测意见变成可回溯的版本", 11, MUTED)
 
@@ -551,9 +551,9 @@ flow = [
     ("02", "tag 冻结里程碑",
      "v0.1 骨架 → v0.5 可玩 → v0.8 完整 → v1.0 终版（9146382 不再前移）\n"
      "v1.1–v1.5 为五轮自测意见迭代，versionCode 1 → 6"),
-    ("03", "一份历史推两处",
-     "git remote add gitee / github；git push gitee main && git push github main\n"
-     "tag 需单独 git push <remote> --tags；两库互为备份"),
+    ("03", "推到 GitHub 单一事实源",
+     "git push github main；tag 单独 git push github --tags\n"
+     "git ls-remote github HEAD 自查；GitHub Actions 每次 push 复验 12 关"),
 ]
 for i, (num, name, desc) in enumerate(flow):
     y = 2.26 + i * 1.30
@@ -563,9 +563,9 @@ for i, (num, name, desc) in enumerate(flow):
     tb(s, LM + 0.82, y + 0.50, 5.35, 0.56, desc, 9.3, BODY, spacing=1.35)
 
 tb(s, LM, 6.22, 6.45, 0.32,
-   "自查：git remote -v / git ls-remote --tags gitee；GitHub Actions 每次 push 复验 12 关", 9.3, MUTED)
+   "自查：git remote -v / git ls-remote github HEAD；31 commits 与 4 tags 均已同步", 9.3, MUTED)
 
-stats = [("30", "commits"), ("4", "tags"), ("2", "remotes"), ("110", "files")]
+stats = [("31", "commits"), ("4", "tags"), ("1", "remote"), ("112", "files")]
 for i, (v, k) in enumerate(stats):
     x = 7.55 + i * 1.25
     tb(s, x, 1.90, 1.15, 0.5, v, 20, OCHRE, True, TITLE_F)
@@ -581,22 +581,22 @@ bullets(s, 7.55, 3.20, 4.85, 1.95, [
 
 rect(s, 7.55, 4.72, 4.85, 0.94, fill=CARD, line=LINE, radius=0.05)
 tb(s, 7.72, 4.84, 4.55, 0.72,
-   "Gitee 主库 + GitHub 镜像；本机凭据管理器不可用，推送临时内嵌令牌，\n"
-   "推完 set-url 还原并核查无令牌残留（见 docs/推送到Gitee与GitHub.md）。",
+   "唯一远程 github → gtrdhuijnccbv/sokoban；本机凭据管理器不可用，\n"
+   "推送临时内嵌 PAT，推完核查 .git/ 无令牌残留，配置里不存密钥。",
    9.2, BODY, spacing=1.35)
 
 tb(s, LM, 6.10, CW, 0.34,
-   "一个大作业也按真实项目走：commit 说清改了什么，tag 冻结里程碑，双远程互为备份；当前本地领先 9 个提交待推。",
+   "一个大作业也按真实项目走：commit 说清改了什么，tag 冻结里程碑，GitHub 作单一事实源；当前 31 commits / 4 tags 已同步。",
    11.5, INK, True, TITLE_F)
 
 # =====================================================================
 # P13 Token 消耗：用了哪些 AI、大约花多少钱（用户指定：1 页）
 # =====================================================================
 s = new_slide()
-head(s, "06 / AI 用量", "用了哪些 AI，大约花了多少钱", 13)
+head(s, "06 / AI 用量", "用了哪些 AI，token / 积分怎么折成钱", 13)
 
 tb(s, LM, 1.86, CW, 0.32,
-   "账本 docs/token-ledger.csv：11 列 × 25 条记录（另有表头与说明行）；订阅制 cny=0 表示边际成本为 0，不是零花销。",
+   "账本 docs/token-ledger.csv：11 列 × 25 条记录；订阅制 cny=0 指边际支出为 0，下面按公开单价折算机会成本。",
    10.5, MUTED)
 
 tb(s, LM, 2.32, 6.1, 0.30, "用到的 AI 与批次", 11, OCHRE, True)
@@ -612,14 +612,14 @@ for i, (name, cnt, desc) in enumerate(ais):
     tb(s, LM + 2.55, y + 0.11, 0.60, 0.26, cnt, 10, OCHRE, True)
     tb(s, LM + 0.16, y + 0.42, 5.80, 0.26, desc, 9.3, MUTED)
 
-tb(s, 6.95, 2.32, 5.4, 0.30, "花销拆分：代码 + 美术", 11, OCHRE, True)
+tb(s, 6.95, 2.32, 5.4, 0.30, "具体换算：token / 积分 → 金额", 11, OCHRE, True)
 cost = [
-    ("代码与文档", "订阅制 · 边际成本 ¥0",
-     "24 批文本任务走 WorkBuddy 订阅；账本 cny 记 0，非零花销"),
-    ("美术生图", "1 张 · 按张计费",
+    ("文本 token 估算", "≈ 90 万 in + 23 万 out",
+     "入库 29 万字符 ÷ 2.5，再按五轮迭代与上下文重读放大估算"),
+    ("按列表价折算", "$3 / $15 每百万 → ≈ ¥44",
+     "Claude Sonnet 标准档（Anthropic 价目表 2026-07-24），1 USD≈7.2"),
+    ("图像按张计费", "1 张 ≈ ¥1–2 ｜ 合计 ≈ ¥45",
      "仅启动页插画；游戏内零位图，墙/箱/目标/人物全由 Canvas 绘制"),
-    ("合计估算", "约 ¥5–20",
-     "按公开中转单价折算文本 token 与生图张数，最终以平台账单为准"),
 ]
 for i, (k, v, desc) in enumerate(cost):
     y = 2.70 + i * 0.90
@@ -630,12 +630,12 @@ for i, (k, v, desc) in enumerate(cost):
 
 rect(s, LM, 5.55, CW, 0.52, fill=SAGE_L, line=None, radius=0.05)
 tb(s, LM + 0.22, 5.66, CW - 0.45, 0.30,
-   "双轨记账：项目账本记过程（source / request_id / 金额 / 备注），专属 Key 账单按 request_id 去重核对，平台账单优先。",
+   "换算链：入库字符 → token 估算 → 列表价 → 人民币；图像 1 张 → 积分 → 金额。每一步都留了可复算的系数。",
    10.2, BODY, spacing=1.30)
 
 rect(s, LM, 6.16, CW, 0.68, fill=OCHRE_L, line=None, radius=0.05)
 tb(s, LM + 0.24, 6.27, CW - 0.50, 0.46,
-   "如实说明：订阅制未回填 input/output token 数，账本记 0，因此给的是估算区间而非精确发票；账本只作过程证据。",
+   "如实说明：订阅制未回填 input/output token 数，账本记 0；上述 ≈¥45 是按公开单价的机会成本估算，不是发票，实际边际支出为 ¥0。",
    10.5, RGBColor(0x6B, 0x40, 0x28), spacing=1.35)
 
 # =====================================================================
@@ -646,9 +646,9 @@ head(s, "06 / AI 用量与边界", "五件没做好的事，先自己说出来",
 
 gaps = [
     ("埋点只落地 7 类", "box_push 与引导类事件未实现；设计覆盖 9 类，代码只有 7 类。"),
-    ("没有音效", "归位只有回弹 + 震动；无音频资源，靠动画补足反馈。"),
+    ("T16 讲稿未写", "PLAN 中答辩讲稿仍是 ⬜，目前只交付 PPT 与文档。"),
     ("点按只能横走", "代码算了上下半屏却没用上，上下移动只能滑动。"),
-    ("Gitee Go 未验证", "插件声明只支持 JDK 11，AGP 8.2.2 要 17；构建交给 GitHub。"),
+    ("v1.1–v1.5 未打 tag", "版本演进只体现在 commit 与改造记录；tag 仍停在 v1.0（9146382）。"),
     ("数据只在本机", "CSV 不上报、不合并多设备；跨设备统计需要补一层同步。"),
 ]
 for i, (name, desc) in enumerate(gaps):
@@ -693,7 +693,7 @@ tb(s, 1.35, 1.95, 10.5, 1.4, "把散落的东西，\n一件件放回原处。", 
 rule(s, 4.20, 1.38, 4.6, OCHRE, 0.02)
 tb(s, 1.38, 4.46, 10.0, 0.34, "归仓 · v1.5　—— 12 关、7 类埋点、轻柔舒缓 BGM", 14, BODY)
 tb(s, 1.38, 5.10, 10.2, 0.3, "github.com/gtrdhuijnccbv/sokoban", 12, MUTED, False, MONO_F)
-tb(s, 1.38, 5.44, 10.2, 0.3, "gitee.com/yuxinxue/sokoban", 12, MUTED, False, MONO_F)
+tb(s, 1.38, 5.44, 10.2, 0.3, "单一远程 main · 31 commits / 4 tags", 12, MUTED, False, MONO_F)
 tb(s, 1.38, 6.34, 10.0, 0.34, "谢谢，请提问。", 13, OCHRE, True)
 
 prs.save(OUT)
