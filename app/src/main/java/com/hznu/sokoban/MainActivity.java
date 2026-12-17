@@ -3,6 +3,7 @@ package com.hznu.sokoban;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.CountDownTimer;
 import android.os.Vibrator;
 import android.view.Gravity;
 import android.view.View;
@@ -30,6 +31,11 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
     private int currentIndex = 0;
     private boolean won = false;
     private android.app.Dialog winDialog;
+    // v1.6 限时机制
+    private TextView rule;
+    private CountDownTimer timer;
+    private boolean timedOut = false;
+    private int remainSeconds = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,7 +91,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         // v1.4：方向键移到「游戏界面下方、图例上方」（点击四角移动已移除，滑动继续保留）
         DPadView dpad = new DPadView(this);
         dpad.setOnDirectionListener((dx, dy) -> {
-            if (!won) engine.move(dx, dy);
+            if (!won && !timedOut) engine.move(dx, dy);
         });
         int dpadSize = UiKit.dp(this, 104);
         LinearLayout dpadRow = new LinearLayout(this);
@@ -97,7 +103,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         root.addView(new LegendView(this), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView rule = UiKit.text(this,
+        rule = UiKit.text(this,
                 "用方向键或滑动屏幕移动小球，把箱子推到菱形仓库位上；已归仓的箱子不能再被推动。",
                 11, UiKit.MUTED);
         rule.setGravity(Gravity.CENTER);
@@ -120,7 +126,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         gameView.setEngine(engine);
         gameView.setOnDirectionListener(new GameView.OnDirectionListener() {
             @Override public void onDirection(int dx, int dy) {
-                if (!won) engine.move(dx, dy);
+                if (!won && !timedOut) engine.move(dx, dy);
             }
             @Override public void onUndo() { engine.undo(); }
         });
@@ -150,23 +156,98 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
         }
         currentIndex = index;
         won = false;
+        timedOut = false;
+        cancelTimer();
         engine.load(Levels.LEVELS.get(index));
         engine.markStart();
         Levels.Level lv = engine.getLevel();
         // v1.4：每章从 1 开始编号，标题显示章节内位置（如 2-3）；L 编号只进埋点/存档，不显示
         tvTitle.setText(lv.label());
         tvChapter.setText(Levels.chapterName(Levels.displayNumber(lv)));
+        updateRule(lv);
         if (backdrop != null) {
             Backdrop.switchImage(this, backdrop, Backdrop.chapterDrawable(Levels.displayNumber(lv)));
         }
         refreshInfo();
         gameView.requestLayout();
+        // v1.6 限时关：启动倒计时
+        if (lv.timeLimitSeconds > 0) {
+            remainSeconds = lv.timeLimitSeconds;
+            timer = new CountDownTimer(lv.timeLimitSeconds * 1000L, 1000) {
+                @Override public void onTick(long ms) {
+                    remainSeconds = (int) Math.ceil(ms / 1000.0);
+                    refreshInfo();
+                }
+                @Override public void onFinish() {
+                    remainSeconds = 0;
+                    refreshInfo();
+                    onTimeout();
+                }
+            }.start();
+        }
+    }
+
+    private void updateRule(Levels.Level lv) {
+        String s = "用方向键或滑动屏幕移动小球，把箱子推到菱形仓库位上；已归仓的箱子不能再被推动。";
+        if (lv.railAxis == 'H') s += "本关箱子只能左右移动（水平轨道）。";
+        if (lv.railAxis == 'V') s += "本关箱子只能上下移动（垂直轨道）。";
+        if (lv.timeLimitSeconds > 0) s += "本关限时 " + lv.timeLimitSeconds + " 秒，超时只能重玩。";
+        rule.setText(s);
+    }
+
+    private void cancelTimer() {
+        if (timer != null) { timer.cancel(); timer = null; }
+    }
+
+    private void onTimeout() {
+        if (won || timedOut) return;
+        timedOut = true;
+        logger.log("level_timeout", engine.getLevel().id,
+                "timeLimit=" + engine.getLevel().timeLimitSeconds);
+        showTimeoutDialog();
+    }
+
+    private void showTimeoutDialog() {
+        Levels.Level lv = engine.getLevel();
+        LinearLayout card = UiKit.card(this);
+        card.setPadding(UiKit.dp(this, 22), UiKit.dp(this, 24),
+                UiKit.dp(this, 22), UiKit.dp(this, 18));
+
+        TextView head = UiKit.text(this, "时间到", 19, UiKit.INK);
+        head.setGravity(Gravity.CENTER);
+        card.addView(head);
+
+        TextView line = UiKit.text(this,
+                "本关限时 " + lv.timeLimitSeconds + " 秒，超时只能重玩。", 13, UiKit.MUTED);
+        line.setGravity(Gravity.CENTER);
+        line.setPadding(0, UiKit.dp(this, 12), 0, UiKit.dp(this, 4));
+        card.addView(line);
+
+        card.addView(UiKit.spacer(this, 14));
+        card.addView(UiKit.divider(this));
+        card.addView(UiKit.spacer(this, 14));
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(UiKit.button(this, "重玩", true, v -> {
+            dismissWin();
+            loadLevel(currentIndex);
+        }), btnLp(0));
+        card.addView(actions);
+
+        winDialog = UiKit.dialog(this, card);
+        winDialog.show();
     }
 
     private void refreshInfo() {
         if (engine.getLevel() == null) return;
         // 第二轮意见 1：步数行只报当前步数，不再显示三星/二星的步数门槛
-        tvStep.setText("步数 " + engine.getSteps());
+        Levels.Level lv = engine.getLevel();
+        if (lv.timeLimitSeconds > 0) {
+            tvStep.setText("步数 " + engine.getSteps() + "　·　剩余 " + remainSeconds + " 秒");
+        } else {
+            tvStep.setText("步数 " + engine.getSteps());
+        }
     }
 
     /** 返回关卡选择页：先记一条退出埋点，再关闭本页 */
@@ -205,6 +286,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
     @Override
     public void onWin(int steps, int pushes, int undos, long timeMs) {
         won = true;
+        cancelTimer();
         int stars = engine.stars();
         Progress.record(this, engine.getLevel().id, stars);
         Sound.chime(this);
@@ -287,6 +369,7 @@ public class MainActivity extends AppCompatActivity implements GameEngine.OnEven
     @Override
     protected void onDestroy() {
         dismissWin();
+        cancelTimer();
         Sound.stopMusic();
         logger.log("session", "-", "app_close");
         super.onDestroy();

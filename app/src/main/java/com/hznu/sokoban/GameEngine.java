@@ -15,6 +15,7 @@ import java.util.Deque;
 public class GameEngine {
 
     public static final char WALL = '#', FLOOR = ' ', GOAL = '.';
+    public static final char OBSTACLE = 'X';  // v1.6：障碍，玩家与箱子均不可进入
     public static final char BOX = '$', BOX_ON_GOAL = '*', PLAYER = '@', PLAYER_ON_GOAL = '+';
 
     private int rows, cols;
@@ -87,17 +88,20 @@ public class GameEngine {
     /** 玩家移动：dx/dy 为方向，返回是否有效移动 */
     public boolean move(int dx, int dy) {
         int nx = playerX + dx, ny = playerY + dy;
-        if (!inBounds(nx, ny) || grid[ny][nx] == WALL) return false;
+        if (!inBounds(nx, ny) || grid[ny][nx] == WALL || grid[ny][nx] == OBSTACLE) return false;
 
         char target = grid[ny][nx];
         if (target == BOX_ON_GOAL) return false; // 已归仓的箱子锁定
 
         int secondX = -1, secondY = -1;
         if (target == BOX) {
+            // v1.6 轨道：本关箱子只能沿固定轴推动（H 只左右 / V 只上下）
+            if (level.railAxis == 'H' && dx == 0) return false;
+            if (level.railAxis == 'V' && dy == 0) return false;
             int bx = nx + dx, by = ny + dy;
             if (!inBounds(bx, by)) return false;
             char beyond = grid[by][bx];
-            if (beyond == WALL || beyond == BOX_ON_GOAL) return false;
+            if (beyond == WALL || beyond == BOX_ON_GOAL || beyond == OBSTACLE) return false;
             if (beyond == BOX) {
                 if (!level.chainPush) return false;
                 int cx = bx + dx, cy = by + dy;

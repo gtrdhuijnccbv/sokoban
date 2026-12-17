@@ -120,6 +120,14 @@ public class GameView extends View {
                         drawGoal(c, px, py, C_GOAL);
                         drawPlayer(c, px, py);
                         break;
+                    case GameEngine.OBSTACLE:
+                        // v1.6 障碍：深墨蓝块，与浅灰墙区分
+                        float in = cell * 0.10f;
+                        paint.setColor(C_PLAYER);
+                        paint.setStyle(Paint.Style.FILL);
+                        c.drawRoundRect(new RectF(px + in, py + in, px + cell - in, py + cell - in),
+                                cell * 0.12f, cell * 0.12f, paint);
+                        break;
                     default:
                         break;
                 }

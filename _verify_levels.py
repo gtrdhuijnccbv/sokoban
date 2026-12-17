@@ -24,14 +24,14 @@ import sys
 from collections import deque
 from pathlib import Path
 
-WALL, GOAL = '#', '.'
+WALL, GOAL, OBST = '#', '.', 'X'
 BOX, BOX_ON_GOAL, PLAYER, PLAYER_ON_GOAL = '$', '*', '@', '+'
 
 LEVELS_JAVA = Path(__file__).with_name("app") / "src/main/java/com/hznu/sokoban/Levels.java"
 
-# new Level("L10", 3, 4, 8, false, "#########", ...)
+# new Level("L10", 3, 4, 8, false, 0, ' ', "#########", ...)
 LEVEL_RE = re.compile(
-    r'new\s+Level\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(true|false)\s*,'
+    r'new\s+Level\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(true|false)\s*,\s*(\d+)\s*,\s*\'([^\\\'])\'\s*,'
     r'\s*((?:"[^"]*"\s*,?\s*)+)\)',
     re.S,
 )
@@ -40,7 +40,7 @@ DIRS = [(0, -1), (0, 1), (-1, 0), (1, 0)]  # up down left right
 
 
 def load_levels(path=LEVELS_JAVA):
-    """返回 [{id, optimal, star3, star2, chain, rows}, ...]，按文件里出现的顺序。"""
+    """返回 [{id, optimal, star3, star2, chain, time, rail, rows}, ...]，按文件里出现的顺序。"""
     src = path.read_text(encoding="utf-8")
     out = []
     for m in LEVEL_RE.finditer(src):
@@ -50,7 +50,9 @@ def load_levels(path=LEVELS_JAVA):
             "star3": int(m.group(3)),
             "star2": int(m.group(4)),
             "chain": m.group(5) == "true",
-            "rows": re.findall(r'"([^"]*)"', m.group(6)),
+            "time": int(m.group(6)),
+            "rail": m.group(7),
+            "rows": re.findall(r'"([^"]*)"', m.group(8)),
         })
     return out
 
@@ -60,7 +62,7 @@ def parse(grid):
     for y, row in enumerate(grid):
         for x, ch in enumerate(row):
             p = (x, y)
-            if ch == WALL:
+            if ch in (WALL, OBST):
                 walls.add(p)
             elif ch in (GOAL, BOX_ON_GOAL, PLAYER_ON_GOAL):
                 goals.add(p)
@@ -71,8 +73,8 @@ def parse(grid):
     return frozenset(walls), frozenset(goals), frozenset(boxes), player
 
 
-def solve(grid, chain=False, cap=900000):
-    """返回 (最少步数 | None, 状态)。规则与 GameEngine 一致。"""
+def solve(grid, chain=False, rail=' ', cap=900000):
+    """返回 (最少步数 | None, 状态)。规则与 GameEngine 一致（含障碍 'X' 与轨道方向约束）。"""
     walls, goals, boxes, player = parse(grid)
     if not boxes or len(boxes) != len(goals) or player is None:
         return None, "parse: box/goal/player mismatch"
@@ -126,6 +128,10 @@ def solve(grid, chain=False, cap=900000):
             if b in goals:          # 已归仓锁定
                 continue
             for dx, dy in DIRS:
+                if rail == 'H' and dy != 0:   # 水平轨道：只能左右推
+                    continue
+                if rail == 'V' and dx != 0:   # 垂直轨道：只能上下推
+                    continue
                 back = (b[0] - dx, b[1] - dy)
                 if back not in dist:
                     continue
@@ -171,10 +177,10 @@ def main():
     saves = 0
     for lv in levels:
         walls, goals, boxes, player = parse(lv["rows"])
-        bfs, status = solve(lv["rows"], lv["chain"])
+        bfs, status = solve(lv["rows"], lv["chain"], lv["rail"])
         plain = "-"
         if lv["chain"]:
-            off, _ = solve(lv["rows"], False)
+            off, _ = solve(lv["rows"], False, lv["rail"])
             plain = "-" if off is None else str(off)
             if off is not None and bfs is not None and off > bfs:
                 saves += 1

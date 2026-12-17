@@ -30,4 +30,5 @@ date,tool,model,task,source,request_id,input_tokens,output_tokens,unit_price,cny
 2026-12-17,WorkBuddy,均衡,按截图要求删P14不足页与P3选品页、OVERVIEW简化为6个小标题并重编号,workbuddy,-,0,0,订阅制,0,"PPT 16→14 页；删的是生成脚本里的两段代码块，未删任何文件，git 历史可恢复；head 页码与注释编号同步重排"
 2026-12-17,WorkBuddy,均衡,OVERVIEW 01 标题改为「功能 / 玩法说明」,workbuddy,-,0,0,订阅制,0,"PPT 仍 14 页；只改 P2 第一个小标题文字，与已删的选品页解耦；生成脚本与交接文档同步"
 2026-12-17,WorkBuddy,均衡,按96秒实机录屏新增P3功能玩法说明页并全部重编号,workbuddy,-,0,0,订阅制,0,"PPT 14→15 页；从 1.mp4 抽 3 帧(00:03/00:15/01:27)存 docs/evidence/演示_0*.png 作实机证据；左栏功能地图+怎么玩、右栏 3 张竖屏帧；head 页码与注释编号整体 +1"
+2026-12-17,WorkBuddy,均衡,新增第四章L130~L160四关与障碍/限时/轨道三机制,workbuddy,-,0,0,订阅制,0,"关卡12→16；Level加timeLimitSeconds/railAxis、GameEngine障碍X+轨道限向、GameView/LegendView障碍渲染、MainActivity限时倒计时+超时只重玩；_verify_levels.py扩展后16关PASS；实测4-1~4-4三机制+超时弹窗+level_timeout埋点；v1.6改造记录+6张截图"
 说明,,,,,,,,,,"本账本只记本项目。source=workbuddy 走订阅（组合A）；source=project_api 走专属key（组合B），金额留空以平台账单为准。request_id 用于去重。订阅制下金额记0表示边际成本为0，非零花销；工作量用note描述，按量计费时以平台账单替换。估算区间¥5-20见大作业方案.md第5节"

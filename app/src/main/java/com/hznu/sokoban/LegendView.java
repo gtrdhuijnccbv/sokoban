@@ -10,7 +10,7 @@ import android.view.View;
 /** 关卡页图例：小球 / 箱子 / 仓库位 / 墙，图形与棋盘上的画法完全一致，避免"看不懂符号"。 */
 public class LegendView extends View {
 
-    private static final String[] LABELS = {"小球", "箱子", "仓库位", "墙"};
+    private static final String[] LABELS = {"小球", "箱子", "仓库位", "墙", "障碍"};
 
     private final Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -72,10 +72,17 @@ public class LegendView extends View {
                 c.drawPath(diamond, icon);
                 icon.setStyle(Paint.Style.FILL);
                 break;
-            default:
+            case 3:
                 icon.setColor(UiKit.WALL);
                 icon.setStyle(Paint.Style.FILL);
                 c.drawRect(cx - s * 0.5f, cy - s * 0.5f, cx + s * 0.5f, cy + s * 0.5f, icon);
+                break;
+            default:
+                // 障碍：深墨蓝圆角块（与 GameView 一致）
+                icon.setColor(UiKit.PRIMARY);
+                icon.setStyle(Paint.Style.FILL);
+                c.drawRoundRect(new RectF(cx - s * 0.44f, cy - s * 0.44f,
+                        cx + s * 0.44f, cy + s * 0.44f), s * 0.14f, s * 0.14f, icon);
                 break;
         }
     }
