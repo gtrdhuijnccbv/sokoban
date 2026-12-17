@@ -97,7 +97,7 @@ def bullets(s, x, y, w, h, items, size=14, color=BODY, gap=10, spacing=1.45):
     return box
 
 
-def rect(s, x, y, w, h, fill=None, line=None, lw=0.9, radius=None, shadow=False):
+def rect(s, x, y, w, h, fill=None, line=None, lw=0.65, radius=None, shadow=False):
     shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if radius else MSO_SHAPE.RECTANGLE
     sh = s.shapes.add_shape(shape_type, Inches(x), Inches(y), Inches(w), Inches(h))
     if radius:
@@ -125,16 +125,23 @@ def rule(s, y, x=LM, w=CW, color=LINE, h=0.014):
     rect(s, x, y, w, h, fill=color)
 
 
-def new_slide(bg=PAPER):
+def new_slide(bg=PAPER, footer=True):
     s = prs.slides.add_slide(BLANK)
     rect(s, 0, 0, 13.333, 7.5, fill=bg)
+    if footer:
+        rule(s, 7.16, LM, CW, LINE, 0.010)
+        tb(s, LM, 7.22, 5.0, 0.22, "归仓 · HZNU Android 应用开发", 8.5, MUTED)
+        tb(s, 9.0, 7.22, 3.38, 0.22, "v1.5 · 2026", 8.5, MUTED, align=PP_ALIGN.RIGHT)
     return s
 
 
 def head(s, kicker, title, page):
-    tb(s, LM, 0.52, 8.0, 0.28, kicker, 10.5, OCHRE, True)
+    rect(s, LM, 0.635, 0.16, 0.028, fill=OCHRE)
+    tb(s, LM + 0.26, 0.52, 8.0, 0.28, kicker, 10.5, OCHRE, True)
     tb(s, LM, 0.86, 10.9, 0.7, title, 25, INK, True, TITLE_F, spacing=1.05)
-    rule(s, 1.66)
+    rule(s, 1.66, LM, 0.62, OCHRE, 0.026)
+    rule(s, 1.66, LM + 0.62, CW - 0.62, LINE, 0.014)
+    rect(s, 11.98, 0.655, 0.18, 0.022, fill=LINE)
     tb(s, 12.28, 0.50, 1.05, 0.35, f"{page:02d}", 12, OCHRE, True, BODY_F, PP_ALIGN.RIGHT)
 
 
@@ -205,7 +212,7 @@ IMG = os.path.join("docs", "evidence")
 # =====================================================================
 # P1 封面
 # =====================================================================
-s = new_slide()
+s = new_slide(footer=False)
 rect(s, 0, 0, 0.16, 7.5, fill=OCHRE)
 tb(s, LM, 0.95, 7.0, 0.3, "HZNU  ·  ANDROID 应用开发  ·  期末大作业", 11, OCHRE, True)
 tb(s, 0.90, 1.62, 6.8, 1.35, "归  仓", 66, INK, True, TITLE_F, spacing=0.95)
@@ -389,7 +396,7 @@ s = new_slide()
 head(s, "04 / 用户体验（重点 2）", "三层爽点，每层都有能测的数字", 7)
 
 cols = [
-    ("瞬间爽", "箱子归位的 0.2 秒", "回弹动画 220ms + 30ms 轻震动。\n没有音效文件——如实说明，用动画补齐。", "指标：步数效率 pushes/steps"),
+    ("瞬间爽", "箱子归位的 0.2 秒", "回弹动画 220ms + 30ms 轻震动。\n配合可开关的轻柔 BGM 与音效，反馈不吵。", "指标：步数效率 pushes/steps"),
     ("过程爽", "随时可以反悔", "无限撤销、无倒计时、无失败惩罚。\n错了就退一步，焦虑值降到最低。", "指标：撤销均值 / 流失次数"),
     ("结果爽", "值得再玩一遍", "三星 = 步数 ≤ 逐关 star3Steps；\n二星 ≤ star2Steps，其余一星。", "指标：三星率 / 重玩率"),
 ]
@@ -567,7 +574,7 @@ tb(s, LM, 6.22, 6.45, 0.32,
 
 stats = [("31", "commits"), ("4", "tags"), ("1", "remote"), ("112", "files")]
 for i, (v, k) in enumerate(stats):
-    x = 7.55 + i * 1.25
+    x = 7.55 + i * 1.20
     tb(s, x, 1.90, 1.15, 0.5, v, 20, OCHRE, True, TITLE_F)
     tb(s, x, 2.40, 1.13, 0.24, k, 8.5, MUTED)
 
@@ -612,7 +619,7 @@ for i, (name, cnt, desc) in enumerate(ais):
     tb(s, LM + 2.55, y + 0.11, 0.60, 0.26, cnt, 10, OCHRE, True)
     tb(s, LM + 0.16, y + 0.42, 5.80, 0.26, desc, 9.3, MUTED)
 
-tb(s, 6.95, 2.32, 5.4, 0.30, "具体换算：token / 积分 → 金额", 11, OCHRE, True)
+tb(s, 7.25, 2.32, 5.13, 0.30, "具体换算：token / 积分 → 金额", 11, OCHRE, True)
 cost = [
     ("文本 token 估算", "≈ 90 万 in + 23 万 out",
      "入库 29 万字符 ÷ 2.5，再按五轮迭代与上下文重读放大估算"),
@@ -623,10 +630,10 @@ cost = [
 ]
 for i, (k, v, desc) in enumerate(cost):
     y = 2.70 + i * 0.90
-    rect(s, 6.95, y, 5.43, 0.76, fill=CARD if i % 2 == 0 else WHITE, line=LINE, lw=0.6, radius=0.04)
-    tb(s, 7.11, y + 0.09, 1.55, 0.28, k, 10.5, INK, True)
-    tb(s, 8.70, y + 0.09, 3.50, 0.28, v, 10.5, OCHRE, True, TITLE_F)
-    tb(s, 7.11, y + 0.41, 5.10, 0.28, desc, 9.1, MUTED)
+    rect(s, 7.25, y, 5.13, 0.76, fill=CARD if i % 2 == 0 else WHITE, line=LINE, lw=0.6, radius=0.04)
+    tb(s, 7.41, y + 0.09, 1.55, 0.28, k, 10.5, INK, True)
+    tb(s, 9.00, y + 0.09, 3.20, 0.28, v, 10.5, OCHRE, True, TITLE_F)
+    tb(s, 7.41, y + 0.41, 4.80, 0.28, desc, 9.1, MUTED)
 
 rect(s, LM, 5.55, CW, 0.52, fill=SAGE_L, line=None, radius=0.05)
 tb(s, LM + 0.22, 5.66, CW - 0.45, 0.30,
@@ -687,7 +694,7 @@ tb(s, LM + 0.26, 5.38, CW - 0.5, 0.72,
 # =====================================================================
 # P16 结束
 # =====================================================================
-s = new_slide()
+s = new_slide(footer=False)
 rect(s, 0, 0, 0.16, 7.5, fill=OCHRE)
 tb(s, 1.35, 1.95, 10.5, 1.4, "把散落的东西，\n一件件放回原处。", 40, INK, True, TITLE_F, spacing=1.25)
 rule(s, 4.20, 1.38, 4.6, OCHRE, 0.02)
